@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" class="intro-locked">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mir Fawad — AI & Full-Stack Developer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="intro-locked">
+    <canvas id="scene-canvas" aria-label="Mir Fawad 3D Interactive Canvas"></canvas>
+    <canvas id="hero-pixel-canvas" class="hero-pixel-canvas" aria-hidden="true"></canvas>
+    <canvas id="sec02-pixel-canvas" class="hero-pixel-canvas" aria-hidden="true"></canvas>
+    <canvas id="sec03-pixel-canvas" class="hero-pixel-canvas" aria-hidden="true"></canvas>
+    <canvas id="sec04-pixel-canvas" class="hero-pixel-canvas" aria-hidden="true"></canvas>
+
+    <!-- Minimal Intro Hint (fades out as pixels dissolve) -->
+    <div id="intro-hud" class="hud-layer" aria-live="polite">
+      <button id="enter-pill" class="intro-hint" type="button">
+        <span class="hint-dot"></span>
+        <span class="hint-text">SCROLL OR CLICK TO ENTER</span>
+      </button>
+    </div>
+
+    <!-- Fixed Minimal Portfolio Header (visible after dissolve) -->
+    <header id="site-hud" class="site-hud" aria-hidden="true">
+      <button id="brand-home-btn" class="brand-mark" type="button">
+        <span class="brand-pixel"></span>
+        <span>MIR FAWAD</span>
+      </button>
+
+      <button id="replay-btn" class="replay-btn" type="button" title="Replay Pixel Intro (R)">
+        <span class="replay-pixel"></span>
+        <span>REPLAY INTRO</span>
+      </button>
+    </header>
+
+    <!-- Scroll-Driven Dark-Mode Portfolio -->
+    <main id="portfolio-main" class="portfolio-main" aria-hidden="true">
+      <!-- Section 01: Morph Hero (100vh) -->
+      <section id="hero-section" class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-left">
+            <div class="status-badge">
+              <span class="status-dot"></span>
+              <span>SYS_ONLINE // AI &amp; FULL-STACK</span>
+            </div>
+
+            <div class="hero-eyebrow" aria-label="Mir Fawad">// MIR FAWAD</div>
+
+            <h1 class="hero-headline">
+              Building AI Systems &amp; Full-Stack Products That Ship.
+            </h1>
+
+            <p class="hero-bio">
+              1st-year BCA AI &amp; ML student engineering RAG pipelines, scalable web apps, and embedded systems.
+            </p>
+
+            <div class="hero-actions">
+              <button id="explore-btn" class="glass-btn glass-btn--primary" type="button">
+                <span>Explore Projects</span>
+                <span class="btn-arrow" aria-hidden="true">↓</span>
+              </button>
+              <a
+                class="glass-btn glass-btn--ghost"
+                href="https://github.com"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>GitHub</span>
+                <span class="btn-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+
+            <div class="hero-telemetry" aria-label="Quick Telemetry">
+              <div class="telemetry-box">
+                <span class="telemetry-prefix">05+</span>
+                <span class="telemetry-slash" aria-hidden="true">//</span>
+                <span class="telemetry-label">CLIENT SITES SHIPPED</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="telemetry-prefix">AI</span>
+                <span class="telemetry-slash" aria-hidden="true">//</span>
+                <span class="telemetry-label">RAG &amp; FULL-STACK</span>
+              </div>
+              <div class="telemetry-box">
+                <span class="telemetry-prefix">LPU</span>
+                <span class="telemetry-slash" aria-hidden="true">//</span>
+                <span class="telemetry-label">BCA AI &amp; ML</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transparent 3D Stage Frame for NeuralCore3D -->
+          <div class="hero-right" aria-hidden="true">
+            <div id="neural-stage-slot" class="neural-stage-slot">
+              <span class="slot-corner slot-corner--tl"></span>
+              <span class="slot-corner slot-corner--tr"></span>
+              <span class="slot-corner slot-corner--bl"></span>
+              <span class="slot-corner slot-corner--br"></span>
+              <span class="slot-label">NEURAL_CORE // 3D_VOXEL</span>
+            </div>
+
+            <div id="dossier-layer" class="dossier-layer"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 02: Header Row (Heading Left + Portrait Deck Right) & Scroll-Triggered Zig-Zag -->
+      <section id="projects-bento" class="bento-section">
+        <div class="container">
+          <div id="bento-arena" class="bento-arena">
+            <div class="bento-top-row">
+              <div class="section-header">
+                <span class="section-eyebrow">02 // CORE DISCIPLINES</span>
+                <h2 class="section-title">Engineered From First Principles</h2>
+              </div>
+
+              <div id="deck-dock" class="deck-dock" aria-hidden="true">
+                <span class="deck-dock-label">DECK_00 // CORE_DISCIPLINES</span>
+              </div>
+            </div>
+
+            <div id="bento-grid" class="bento-grid">
+              <!-- Row 01: Card Left | 110px Circuit Bridge | Dossier Right -->
+              <div class="bento-row bento-row--left" data-row="0" data-card-id="1">
+                <div class="bento-card-slot">
+                  <article class="bento-card bento-card--left" data-card="0" data-card-id="1">
+                    <span class="bento-frame-inner" aria-hidden="true"></span>
+                    <canvas class="bento-pixel-canvas" aria-hidden="true"></canvas>
+                    <div class="bento-inner">
+                      <div class="bento-compact-head">
+                        <span class="bento-compact-label">01 // AI &amp; RAG</span>
+                        <span class="bento-compact-dot" aria-hidden="true"></span>
+                      </div>
+                      <div class="bento-stage">
+                        <div class="bento-expandable">
+                          <h3 class="bento-title">AI &amp; RAG Systems</h3>
+                          <p class="bento-desc">
+                            Gemini pipelines, vector search (pgvector), intelligent automation.
+                          </p>
+                          <ul class="bento-chips">
+                            <li>Gemini Pipelines</li>
+                            <li>pgvector</li>
+                            <li>RAG</li>
+                            <li>Automation</li>
+                          </ul>
+                          <div class="bento-proof-trigger" data-proof-trigger="0">
+                            <span class="proof-trigger-closed">CLICK FOR BUILD PROOF [+]</span>
+                            <span class="proof-trigger-open">[ ACTIVE ] CLICK FOR BUILD PROOF &bull;</span>
+                          </div>
+                        </div>
+                        <div class="bento-schematic" data-schematic="0" aria-hidden="true"></div>
+                        <div class="bento-cover-meta" aria-hidden="true">
+                          <div class="cover-micro-label">
+                            VECTOR EMBEDDING &amp; RETRIEVAL //<br />GEMINI &bull; PGVECTOR
+                          </div>
+                          <div class="cover-footer">
+                            <span class="cover-scroll-hint">SCROLL TO DEAL &darr;</span>
+                            <span class="cover-watermark">01</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+                <div class="bento-circuit-slot" data-circuit-slot="1" aria-hidden="true"></div>
+                <div class="bento-dossier-slot" data-dossier-slot="1"></div>
+              </div>
+
+              <!-- Row 02: Dossier Left | 110px Circuit Bridge | Card Right -->
+              <div class="bento-row bento-row--right" data-row="1" data-card-id="2">
+                <div class="bento-dossier-slot" data-dossier-slot="2"></div>
+                <div class="bento-circuit-slot" data-circuit-slot="2" aria-hidden="true"></div>
+                <div class="bento-card-slot">
+                  <article class="bento-card bento-card--right" data-card="1" data-card-id="2">
+                    <span class="bento-frame-inner" aria-hidden="true"></span>
+                    <canvas class="bento-pixel-canvas" aria-hidden="true"></canvas>
+                    <div class="bento-inner">
+                      <div class="bento-compact-head">
+                        <span class="bento-compact-label">02 // FULL-STACK</span>
+                        <span class="bento-compact-dot" aria-hidden="true"></span>
+                      </div>
+                      <div class="bento-stage">
+                        <div class="bento-expandable">
+                          <h3 class="bento-title">Full-Stack Web</h3>
+                          <p class="bento-desc">
+                            Python, FastAPI, Django, React, Next.js, Cloudflare Workers.
+                          </p>
+                          <ul class="bento-chips">
+                            <li>FastAPI</li>
+                            <li>Django</li>
+                            <li>Next.js</li>
+                            <li>Workers</li>
+                          </ul>
+                          <div class="bento-proof-trigger" data-proof-trigger="1">
+                            <span class="proof-trigger-closed">CLICK FOR BUILD PROOF [+]</span>
+                            <span class="proof-trigger-open">[ ACTIVE ] CLICK FOR BUILD PROOF &bull;</span>
+                          </div>
+                        </div>
+                        <div class="bento-schematic" data-schematic="1" aria-hidden="true"></div>
+                        <div class="bento-cover-meta" aria-hidden="true">
+                          <div class="cover-micro-label">
+                            CLIENT-SERVER ARCHITECTURE //<br />FASTAPI &bull; NEXT.JS
+                          </div>
+                          <div class="cover-footer">
+                            <span class="cover-scroll-hint">SCROLL TO DEAL &darr;</span>
+                            <span class="cover-watermark">02</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <!-- Row 03: Card Left | 110px Circuit Bridge | Dossier Right -->
+              <div class="bento-row bento-row--left" data-row="2" data-card-id="3">
+                <div class="bento-card-slot">
+                  <article class="bento-card bento-card--left" data-card="2" data-card-id="3">
+                    <span class="bento-frame-inner" aria-hidden="true"></span>
+                    <canvas class="bento-pixel-canvas" aria-hidden="true"></canvas>
+                    <div class="bento-inner">
+                      <div class="bento-compact-head">
+                        <span class="bento-compact-label">03 // PRODUCTION</span>
+                        <span class="bento-compact-dot" aria-hidden="true"></span>
+                      </div>
+                      <div class="bento-stage">
+                        <div class="bento-expandable">
+                          <h3 class="bento-title">Shipped Work</h3>
+                          <p class="bento-desc">
+                            5+ custom client websites &amp; hackathon prototypes deployed to production.
+                          </p>
+                          <ul class="bento-chips">
+                            <li>5+ Client Sites</li>
+                            <li>Hackathons</li>
+                            <li>Production</li>
+                          </ul>
+                          <div class="bento-proof-trigger" data-proof-trigger="2">
+                            <span class="proof-trigger-closed">CLICK FOR BUILD PROOF [+]</span>
+                            <span class="proof-trigger-open">[ ACTIVE ] CLICK FOR BUILD PROOF &bull;</span>
+                          </div>
+                        </div>
+                        <div class="bento-schematic" data-schematic="2" aria-hidden="true"></div>
+                        <div class="bento-cover-meta" aria-hidden="true">
+                          <div class="cover-micro-label">
+                            CI/CD &amp; EDGE DEPLOYMENT //<br />5+ LIVE BUILDS
+                          </div>
+                          <div class="cover-footer">
+                            <span class="cover-scroll-hint">SCROLL TO DEAL &darr;</span>
+                            <span class="cover-watermark">03</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+                <div class="bento-circuit-slot" data-circuit-slot="3" aria-hidden="true"></div>
+                <div class="bento-dossier-slot" data-dossier-slot="3"></div>
+              </div>
+
+              <!-- Row 04: Dossier Left | 110px Circuit Bridge | Card Right -->
+              <div class="bento-row bento-row--right" data-row="3" data-card-id="4">
+                <div class="bento-dossier-slot" data-dossier-slot="4"></div>
+                <div class="bento-circuit-slot" data-circuit-slot="4" aria-hidden="true"></div>
+                <div class="bento-card-slot">
+                  <article class="bento-card bento-card--right" data-card="3" data-card-id="4">
+                    <span class="bento-frame-inner" aria-hidden="true"></span>
+                    <canvas class="bento-pixel-canvas" aria-hidden="true"></canvas>
+                    <div class="bento-inner">
+                      <div class="bento-compact-head">
+                        <span class="bento-compact-label">04 // HARDWARE</span>
+                        <span class="bento-compact-dot" aria-hidden="true"></span>
+                      </div>
+                      <div class="bento-stage">
+                        <div class="bento-expandable">
+                          <h3 class="bento-title">Systems &amp; Hardware</h3>
+                          <p class="bento-desc">
+                            Data Structures &amp; Algorithms, C/SQL, and Arduino embedded robotics.
+                          </p>
+                          <ul class="bento-chips">
+                            <li>DSA</li>
+                            <li>C / SQL</li>
+                            <li>Arduino</li>
+                            <li>Embedded Robotics</li>
+                          </ul>
+                          <div class="bento-proof-trigger" data-proof-trigger="3">
+                            <span class="proof-trigger-closed">CLICK FOR BUILD PROOF [+]</span>
+                            <span class="proof-trigger-open">[ ACTIVE ] CLICK FOR BUILD PROOF &bull;</span>
+                          </div>
+                        </div>
+                        <div class="bento-schematic" data-schematic="3" aria-hidden="true"></div>
+                        <div class="bento-cover-meta" aria-hidden="true">
+                          <div class="cover-micro-label">
+                            LOW-LEVEL EMBEDDED //<br />C / SQL &bull; ARDUINO
+                          </div>
+                          <div class="cover-footer">
+                            <span class="cover-scroll-hint">SCROLL TO DEAL &darr;</span>
+                            <span class="cover-watermark">04</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 03: Holographic Credential Vault -->
+      <section id="credentials-vault" class="credentials-section" aria-labelledby="credentials-title">
+        <div class="container">
+          <div class="section-header credentials-header">
+            <span class="section-eyebrow">03 // VERIFIED CREDENTIALS</span>
+            <h2 id="credentials-title" class="section-title">Validated Engineering &amp; Certifications</h2>
+          </div>
+
+          <div class="cert-orbit-hud" id="cert-orbit-hud">
+            <span class="cert-orbit-hud-dot" aria-hidden="true"></span>
+            <span id="cert-orbit-hud-text">ACTIVE CREDENTIAL // 01 — 04</span>
+          </div>
+
+          <div class="cert-orbit-viewport" id="cert-orbit-viewport">
+            <div class="cert-orbit-scroll-layer" id="cert-orbit-scroll-layer">
+              <div class="cert-orbit-stage" id="cert-orbit-stage"></div>
+            </div>
+          </div>
+
+          <p class="cert-orbit-caption">
+            DRAG OR STEER CURSOR TO ORBIT &bull; CLICK ANY CREDENTIAL TO INSPECT
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 04: Terracotta & Warm Stone Two-Page Spiral Portfolio Book -->
+      <section id="events-section" class="events-section" aria-labelledby="events-title">
+        <div class="container">
+          <div class="section-header events-header">
+            <span class="section-eyebrow">04 // EVENTS &amp; HACKATHONS</span>
+            <h2 id="events-title" class="section-title">Participation &amp; Certifications</h2>
+          </div>
+
+          <div class="events-book-shell" id="events-book-mount"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="cert-modal-root"></div>
+    <div id="event-lightbox-root"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
