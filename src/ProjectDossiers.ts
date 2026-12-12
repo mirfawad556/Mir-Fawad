@@ -1,4 +1,5 @@
 import { snappyImpactEase } from "./HeroPixelAssembler";
+import { escapeHtml, sanitizeExternalUrl } from "./security";
 
 export interface DossierSpec {
   cardId: 1 | 2 | 3 | 4;
@@ -228,6 +229,9 @@ export class ProjectDossierController {
       dossierEl.setAttribute("role", "region");
       dossierEl.setAttribute("aria-label", spec.title);
 
+      const safeCtaUrl = sanitizeExternalUrl(spec.ctaUrl);
+      const safeGithubUrl = sanitizeExternalUrl(spec.githubUrl);
+
       dossierEl.innerHTML = `
         <span class="dossier-bracket dossier-bracket--tl" aria-hidden="true"></span>
         <span class="dossier-bracket dossier-bracket--tr" aria-hidden="true"></span>
@@ -236,34 +240,34 @@ export class ProjectDossierController {
         <canvas class="dossier-title-canvas" aria-hidden="true"></canvas>
         <div class="dossier-inner">
           <div class="dossier-status-row">
-            <span class="dossier-index">${spec.indexLabel}</span>
+            <span class="dossier-index">${escapeHtml(spec.indexLabel)}</span>
             <span class="dossier-status-pill">
               <span class="dossier-status-dot"></span>
-              <span>${spec.statusLabel}</span>
+              <span>${escapeHtml(spec.statusLabel)}</span>
             </span>
-            <button type="button" class="dossier-close-btn" aria-label="Close ${spec.title}">[ &times; ]</button>
+            <button type="button" class="dossier-close-btn" aria-label="Close ${escapeHtml(spec.title)}">[ &times; ]</button>
           </div>
           <h4 class="dossier-title"></h4>
           <div class="dossier-middle-grid">
-            <p class="dossier-desc">${spec.description}</p>
+            <p class="dossier-desc">${escapeHtml(spec.description)}</p>
             <div class="dossier-preview-box" aria-hidden="true">
               ${buildDossierPreviewSvg(idx)}
             </div>
           </div>
           <ul class="dossier-tags">
-            ${spec.tags.map((t) => `<li>${t}</li>`).join("")}
+            ${spec.tags.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
           </ul>
           ${
-            spec.ctaLabel || spec.githubUrl
+            (spec.ctaLabel && safeCtaUrl) || safeGithubUrl
               ? `<div class="dossier-actions">
             ${
-              spec.ctaLabel && spec.ctaUrl
-                ? `<a class="dossier-btn dossier-btn--primary" href="${spec.ctaUrl}" target="_blank" rel="noopener noreferrer">${spec.ctaLabel}</a>`
+              spec.ctaLabel && safeCtaUrl
+                ? `<a class="dossier-btn dossier-btn--primary" href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(spec.ctaLabel)}</a>`
                 : ""
             }
             ${
-              spec.githubUrl
-                ? `<a class="dossier-btn dossier-btn--ghost" href="${spec.githubUrl}" target="_blank" rel="noopener noreferrer">GITHUB &#8599;</a>`
+              safeGithubUrl
+                ? `<a class="dossier-btn dossier-btn--ghost" href="${escapeHtml(safeGithubUrl)}" target="_blank" rel="noopener noreferrer">GITHUB &#8599;</a>`
                 : ""
             }
           </div>`

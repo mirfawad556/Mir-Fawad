@@ -6,6 +6,8 @@
  * mint-emerald index badges, live HUD counter, frosted Pop-Up Modal, and next-card cycling.
  */
 
+import { escapeHtml, sanitizeExternalUrl } from "./security";
+
 export interface CredentialSpec {
   id: string;
   shortIssuer: string;
@@ -96,14 +98,6 @@ function clamp(val: number, min: number, max: number): number {
 function easeOutCubic(t: number): number {
   const inv = 1 - clamp(t, 0, 1);
   return 1 - inv * inv * inv;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function buildHolographicPreviewMarkup(spec: CredentialSpec, large = false): string {
@@ -695,13 +689,16 @@ export class CredentialsVaultController {
         note.textContent = "Private serial verification · Issued by Code with Mosh";
         footerEl.appendChild(note);
       } else {
-        const verifyLink = document.createElement("a");
-        verifyLink.className = "cert-modal-verify-btn";
-        verifyLink.href = spec.authUrl;
-        verifyLink.target = "_blank";
-        verifyLink.rel = "noopener noreferrer";
-        verifyLink.textContent = "AUTHENTICATE CREDENTIAL ↗";
-        footerEl.appendChild(verifyLink);
+        const safeAuthUrl = sanitizeExternalUrl(spec.authUrl);
+        if (safeAuthUrl) {
+          const verifyLink = document.createElement("a");
+          verifyLink.className = "cert-modal-verify-btn";
+          verifyLink.href = safeAuthUrl;
+          verifyLink.target = "_blank";
+          verifyLink.rel = "noopener noreferrer";
+          verifyLink.textContent = "AUTHENTICATE CREDENTIAL ↗";
+          footerEl.appendChild(verifyLink);
+        }
       }
 
       const dismissBtn = document.createElement("button");

@@ -16,7 +16,30 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Environment secrets
+# Environment & cloud secrets
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+.firebase/
+.vercel/
+service-account*.json
+*-credentials.json
+
+# Private keys, certificates & package auth
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+.npmrc
+.yarnrc.yml
+*.secret
+*.secrets

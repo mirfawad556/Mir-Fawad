@@ -9,6 +9,8 @@
  *   double-sided ivory ruled paper back faces, and sequential multi-page cascade turns.
  */
 
+import { escapeHtml } from "./security";
+
 export interface ParticipationCertificate {
   id: string;
   indexLabel: string;
@@ -102,14 +104,6 @@ function padTwo(n: number): string {
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function solveCubicBezier(x1: number, y1: number, x2: number, y2: number, t: number): number {

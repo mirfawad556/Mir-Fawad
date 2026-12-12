@@ -1,0 +1,67 @@
+name: Security & Build CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Audit, Typecheck & Secret Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Verify lockfile and install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Check npm dependency vulnerabilities
+        run: npm audit --audit-level=moderate
+
+      - name: Run TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run production Vite build
+        run: npm run build
+
+      - name: Scan tracked files for sensitive paths or leaked secrets
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const { execFileSync } = require("child_process");
+          const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+            .split("\0")
+            .filter(Boolean);
+
+          const forbiddenFileRe = /(^|\/)(\.env(\..*)?|\.dev\.vars(\..*)?|\.npmrc|id_rsa(\..*)?|id_ed25519(\..*)?)$|\.(pem|key|p12|pfx|jks|keystore|secret|secrets)$/i;
+          const secretPatternRe = /-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[0-9A-Za-z-]+/;
+          const textExtRe = /\.(ts|tsx|js|jsx|mjs|cjs|json|html|css|md|yml|yaml|sh|txt)$/i;
+
+          for (const file of files) {
+            const base = file.split("/").pop() || "";
+            if (forbiddenFileRe.test(file) && base !== ".env.example") {
+              console.error(`Forbidden tracked file: ${file}`);
+              process.exit(1);
+            }
+            if (textExtRe.test(file) && file !== ".githooks/pre-commit" && !file.startsWith(".github/workflows/")) {
+              const content = fs.readFileSync(file, "utf8");
+              if (secretPatternRe.test(content)) {
+                console.error(`Potential hardcoded secret detected in: ${file}`);
+                process.exit(1);
+              }
+            }
+          }
+          console.log(`Scanned ${files.length} tracked files cleanly.`);
+          EOF
