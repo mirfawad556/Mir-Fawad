@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getTargetPixelRatio, isMobileViewport } from "./viewportPerf";
 
 /**
  * Full-viewport muted emerald/sage (#133a2a) 3D dot matrix background
@@ -14,7 +15,7 @@ export class DotField3D {
     uScroll: { value: 0 },
     uPointerWorld: { value: new THREE.Vector2(99, 99) },
     uPulseProgress: { value: -1 },
-    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+    uPixelRatio: { value: getTargetPixelRatio() },
   };
 
   constructor() {
@@ -23,8 +24,10 @@ export class DotField3D {
   }
 
   private createFullScreenMatrix(): void {
-    const cols = 108;
-    const rows = 68;
+    // Reduce background dot-matrix density by ~40% on mobile (< 768px) for 60fps mobile fill
+    const isMobile = isMobileViewport();
+    const cols = isMobile ? 84 : 108;
+    const rows = isMobile ? 52 : 68;
     const count = cols * rows;
 
     const positions = new Float32Array(count * 3);
@@ -137,7 +140,7 @@ export class DotField3D {
   }
 
   private createDeepParallaxDots(): void {
-    const count = 1800;
+    const count = isMobileViewport() ? 1080 : 1800;
     const positions = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
 
@@ -221,7 +224,7 @@ export class DotField3D {
   }
 
   public setPixelRatio(dpr: number): void {
-    this.uniforms.uPixelRatio.value = Math.min(dpr, 2);
+    this.uniforms.uPixelRatio.value = Math.min(dpr, isMobileViewport() ? 1.5 : 2);
   }
 
   public dispose(): void {

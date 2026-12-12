@@ -7,6 +7,7 @@
  */
 
 import { escapeHtml, sanitizeExternalUrl } from "./security";
+import { isMobileViewport, observeSectionVisibility } from "./viewportPerf";
 
 export interface CredentialSpec {
   id: string;
@@ -176,6 +177,7 @@ function attachPreviewSlotImage(slot: HTMLElement, spec: CredentialSpec): void {
 }
 
 export class CredentialsVaultController {
+  private readonly sectionEl: HTMLElement | null;
   private readonly viewportEl: HTMLElement | null;
   private readonly scrollLayerEl: HTMLElement | null;
   private readonly stageEl: HTMLElement | null;
@@ -199,9 +201,11 @@ export class CredentialsVaultController {
   private isPointerDown = false;
   private activePointerId: number | null = null;
   private dragStartX = 0;
+  private dragStartY = 0;
   private dragLastX = 0;
   private dragLastY = 0;
   private dragLastTime = 0;
+  private touchAxis: "pending" | "x" | "y" = "pending";
   private totalDragPx = 0;
   private suppressClickUntil = 0;
 
@@ -217,6 +221,8 @@ export class CredentialsVaultController {
   private copyTimer: number | null = null;
   private rafId = 0;
   private lastFrameTime = 0;
+  private isVisibleInViewport = false;
+  private stopVisibilityObserve: (() => void) | null = null;
   private isDisposed = false;
 
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
@@ -230,10 +236,23 @@ export class CredentialsVaultController {
     if (!this.isPointerDown || e.pointerId !== this.activePointerId) return;
     if (this.mode === "paused") return;
 
+    if (e.pointerType === "touch" && this.touchAxis === "pending") {
+      const moveX = Math.abs(e.clientX - this.dragStartX);
+      const moveY = Math.abs(e.clientY - this.dragStartY);
+      if (moveX < 6 && moveY < 6) return;
+      if (moveY > moveX * 1.1) {
+        // Yield cleanly to vertical page scrolling on mobile
+        this.touchAxis = "y";
+        this.isPointerDown = false;
+        this.activePointerId = null;
+        return;
+      }
+      this.touchAxis = "x";
+    }
+
     const dx = e.clientX - this.dragLastX;
     const dy = e.clientY - this.dragLastY;
-    this.totalDragPx += Math.abs(e.clientX - this.dragStartX);
-    this.dragStartX = e.clientX;
+    this.totalDragPx += Math.abs(dx);
     this.dragLastX = e.clientX;
     this.dragLastY = e.clientY;
 
@@ -280,6 +299,7 @@ export class CredentialsVaultController {
   };
 
   constructor() {
+    this.sectionEl = document.getElementById("credentials-vault");
     this.viewportEl = document.getElementById("cert-orbit-viewport");
     this.scrollLayerEl = document.getElementById("cert-orbit-scroll-layer");
     this.stageEl = document.getElementById("cert-orbit-stage");
@@ -298,8 +318,21 @@ export class CredentialsVaultController {
     window.addEventListener("pointercancel", this.handleWindowPointerUp);
     window.addEventListener("resize", this.handleResize, { passive: true });
 
-    this.lastFrameTime = performance.now();
-    this.rafId = window.requestAnimationFrame(this.tick);
+    this.stopVisibilityObserve = observeSectionVisibility(
+      this.sectionEl ?? this.viewportEl,
+      (visible) => {
+        this.isVisibleInViewport = visible;
+        this.sectionEl?.classList.toggle("is-sec-paused", !visible);
+        if (visible && !this.rafId && !this.isDisposed) {
+          this.lastFrameTime = performance.now();
+          this.rafId = window.requestAnimationFrame(this.tick);
+        } else if (!visible && this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = 0;
+        }
+      },
+      "120px 0px"
+    );
   }
 
   private renderOrbitCards(): void {
@@ -410,9 +443,11 @@ export class CredentialsVaultController {
       this.isPointerDown = true;
       this.activePointerId = e.pointerId;
       this.dragStartX = e.clientX;
+      this.dragStartY = e.clientY;
       this.dragLastX = e.clientX;
       this.dragLastY = e.clientY;
       this.dragLastTime = performance.now();
+      this.touchAxis = e.pointerType === "touch" ? "pending" : "x";
       this.totalDragPx = 0;
     });
 
@@ -495,14 +530,19 @@ export class CredentialsVaultController {
 
       if (facing >= 0.08) {
         card.style.opacity = "1";
-        card.style.filter = "none";
+        card.style.filter = "";
         card.style.pointerEvents = "auto";
       } else {
         const backT = clamp((0.08 - facing) / 0.34, 0, 1);
         const opacity = 1 - backT * 0.78; // Smoothly fades to 0.22
-        const blurPx = backT * 2; // Smoothly softens to blur(2px)
         card.style.opacity = opacity.toFixed(3);
-        card.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+        if (isMobileViewport()) {
+          // GPU-only opacity/transform on phones: never animate expensive filter: blur()
+          card.style.filter = "";
+        } else {
+          const blurPx = backT * 2; // Smoothly softens to blur(2px)
+          card.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+        }
         card.style.pointerEvents = facing < 0 ? "none" : "auto";
       }
 
@@ -521,7 +561,10 @@ export class CredentialsVaultController {
   }
 
   private readonly tick = (now: number): void => {
-    if (this.isDisposed) return;
+    if (this.isDisposed || !this.isVisibleInViewport) {
+      this.rafId = 0;
+      return;
+    }
 
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
     this.lastFrameTime = now;
@@ -781,6 +824,8 @@ export class CredentialsVaultController {
 
   public dispose(): void {
     this.isDisposed = true;
+    this.stopVisibilityObserve?.();
+    this.stopVisibilityObserve = null;
     this.closeModal(false);
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);

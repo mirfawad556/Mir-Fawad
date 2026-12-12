@@ -5,6 +5,7 @@ import { PixelTitle3D } from "./PixelTitle3D";
 import { SiteBuilder3D } from "./SiteBuilder3D";
 import { NeuralCore3D } from "./NeuralCore3D";
 import { PortfolioScrollController } from "./PortfolioScroll";
+import { getTargetPixelRatio, observeSectionVisibility } from "./viewportPerf";
 
 type ScenePhase = "ASSEMBLING" | "HERO" | "DISSOLVING" | "PORTFOLIO";
 
@@ -30,7 +31,7 @@ function main(): void {
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(getTargetPixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setClearColor(0x050807, 1);
 
@@ -208,7 +209,7 @@ function main(): void {
     camera.updateProjectionMatrix();
     baseCamZ = computeBaseCameraZ();
 
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const dpr = getTargetPixelRatio();
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h);
     dotField.setPixelRatio(dpr);
@@ -245,10 +246,17 @@ function main(): void {
     replayIntro,
   };
 
+  const heroSectionEl = document.getElementById("hero-section");
   const clock = new THREE.Clock();
   let rafId = 0;
+  let isCanvasActive = true;
+  let isHeroInView = true;
 
   const animate = (): void => {
+    if (!isCanvasActive) {
+      rafId = 0;
+      return;
+    }
     rafId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     totalElapsed += dt;
@@ -356,24 +364,57 @@ function main(): void {
     neuralSlotWorld.z = -(1 - heroPresence) * 2.8;
 
     dotField.update(totalElapsed, pointerBackdrop2D, shockProgress, scrollNormalized);
-    pixelTitle.update(totalElapsed, dt, assembleProgress, dissolveProgress, cursorLocal);
-    siteBuilder.update(dissolveProgress);
-    neuralCore.update(
-      totalElapsed,
-      neuralCoalesce,
-      heroPresence,
-      scrollAngle,
-      smoothPointer,
-      neuralSlotWorld,
-      neuralScale
-    );
+    if (phase !== "PORTFOLIO") {
+      pixelTitle.update(totalElapsed, dt, assembleProgress, dissolveProgress, cursorLocal);
+      siteBuilder.update(dissolveProgress);
+    }
+
+    // Pause Hero 3D Neural Core shader & geometry updates whenever Section 01 is outside the viewport
+    const shouldRenderNeural = phase !== "PORTFOLIO" || (isHeroInView && heroPresence > 0.01);
+    neuralCore.group.visible = shouldRenderNeural;
+    if (shouldRenderNeural) {
+      neuralCore.update(
+        totalElapsed,
+        neuralCoalesce,
+        heroPresence,
+        scrollAngle,
+        smoothPointer,
+        neuralSlotWorld,
+        neuralScale
+      );
+    }
 
     renderer.render(scene, camera);
   };
 
+  const stopCanvasObserve = observeSectionVisibility(
+    canvas,
+    (visible) => {
+      isCanvasActive = visible;
+      if (visible && !rafId) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(animate);
+      } else if (!visible && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    },
+    "0px"
+  );
+
+  const stopHeroObserve = observeSectionVisibility(
+    heroSectionEl,
+    (visible) => {
+      isHeroInView = visible;
+    },
+    "120px 0px"
+  );
+
   animate();
 
   window.addEventListener("beforeunload", () => {
+    stopCanvasObserve();
+    stopHeroObserve();
     cancelAnimationFrame(rafId);
     scrollCtrl.dispose();
     dotField.dispose();

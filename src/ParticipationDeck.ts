@@ -10,6 +10,7 @@
  */
 
 import { escapeHtml } from "./security";
+import { isMobileViewport, observeSectionVisibility } from "./viewportPerf";
 
 export interface ParticipationCertificate {
   id: string;
@@ -222,6 +223,7 @@ export class ParticipationDeckController {
   private backdropEl: HTMLElement | null = null;
   private modalEl: HTMLElement | null = null;
   private isDisposed = false;
+  private stopSectionObserver: (() => void) | null = null;
 
   private readonly handleResize = (): void => {
     this.applyEffectiveCoverState();
@@ -390,6 +392,29 @@ export class ParticipationDeckController {
     this.syncBookChrome(this.activeIndex);
     this.renderRightSheet(this.rightBaseEl, this.activeIndex, true);
     this.applyEffectiveCoverState();
+
+    if (this.sectionEl) {
+      this.stopSectionObserver = observeSectionVisibility(
+        this.sectionEl,
+        (visible) => {
+          this.bookViewportEl?.classList.toggle("is-sec-paused", !visible);
+          if (!visible) {
+            if (this.coverTweenRaf) {
+              cancelAnimationFrame(this.coverTweenRaf);
+              this.coverTweenRaf = 0;
+              if (this.isManualCoverOpen) {
+                this.manualCoverProgress = 1;
+                this.applyEffectiveCoverState();
+              }
+            }
+            if (this.isTurnAnimating) {
+              this.cancelTurnAnimation();
+            }
+          }
+        },
+        "120px 0px"
+      );
+    }
 
     window.addEventListener("resize", this.handleResize, { passive: true });
     window.addEventListener("keydown", this.handleKeyDown);
@@ -784,37 +809,79 @@ export class ParticipationDeckController {
     if (!this.bookAssemblyEl || !this.frontCoverLeafEl || !this.leftWingEl) return;
 
     const p = this.getEffectiveCoverProgress();
-    const isMobile = window.innerWidth <= 820;
-
-    // Shift whole assembly so closed single hardcover rests dead center, then centers spread as it opens
-    const shiftX = isMobile ? 0 : -25 * (1 - p);
-    this.bookAssemblyEl.style.transform = `translate3d(${shiftX.toFixed(2)}%, 0, 0)`;
-
+    const isMobile = isMobileViewport();
     const bendSin = Math.sin(clamp(p, 0, 1) * Math.PI);
-    const coverScaleY = 1 - 0.12 * bendSin;
 
     if (isMobile) {
-      // Mobile stacked layout: hide back spread cleanly at closed rest (p < 0.04) so no edges peek past cover
-      const coverAngle = -112 * p;
-      const coverOpacity = p < 0.58 ? 1 : clamp(1 - (p - 0.58) / 0.34, 0, 1);
-      this.frontCoverLeafEl.style.transform = `translate3d(0, 0, 4px) scaleY(${coverScaleY.toFixed(
-        4
-      )}) rotateY(${coverAngle.toFixed(2)}deg)`;
-      this.frontCoverLeafEl.style.opacity = coverOpacity.toFixed(3);
+      // Mobile < 768px: Vertical Top-Bound Pocket Diary — hardcover hinged at top bronze spine, swings UPWARD (0 -> +180deg)
+      const rwTop = this.rightWingEl?.offsetTop ?? 0;
+      const rwLeft = this.rightWingEl?.offsetLeft ?? 0;
+      const rwWidth = this.rightWingEl?.offsetWidth ?? 0;
+      const rwHeight = this.rightWingEl?.offsetHeight ?? 0;
+      if (rwWidth > 0 && rwHeight > 0) {
+        this.frontCoverLeafEl.style.top = `${rwTop}px`;
+        this.frontCoverLeafEl.style.left = `${rwLeft}px`;
+        this.frontCoverLeafEl.style.width = `${rwWidth}px`;
+        this.frontCoverLeafEl.style.height = `${rwHeight}px`;
+        this.frontCoverLeafEl.style.right = "auto";
+        this.frontCoverLeafEl.style.bottom = "auto";
+      }
+      this.frontCoverLeafEl.style.transformOrigin = "center -6px";
 
-      const underFade = p <= 0.04 ? 0 : clamp((p - 0.04) / 0.16, 0, 1);
+      const leftH = this.leftWingEl.offsetHeight || 220;
+      const shiftY = -(leftH * 0.72) * (1 - p);
+      this.bookAssemblyEl.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+      if (this.bookHintEl) {
+        this.bookHintEl.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+      }
+
+      const coverAngle = 180 * p;
+      const coverScaleX = 1 - 0.1 * bendSin;
+      const coverBackSettleFade = p <= 0.84 ? 1 : clamp(1 - (p - 0.84) / 0.16, 0, 1);
+      this.frontCoverLeafEl.style.transform = `translate3d(0, 0, 4px) scaleX(${coverScaleX.toFixed(
+        4
+      )}) rotateX(${coverAngle.toFixed(2)}deg)`;
+      this.frontCoverLeafEl.style.opacity = coverBackSettleFade.toFixed(3);
+
+      // Base sheet & top bronze spiral spine always stay mounted under the top-hinged cover
       if (this.rightWingEl) {
-        this.rightWingEl.style.opacity = underFade.toFixed(3);
+        this.rightWingEl.style.opacity = "1";
       }
       if (this.bookSpineEl) {
-        this.bookSpineEl.style.opacity = underFade.toFixed(3);
+        this.bookSpineEl.style.opacity = "1";
       }
 
-      const leftReveal = p <= 0.14 ? 0 : clamp((p - 0.14) / 0.45, 0, 1);
-      this.leftWingEl.style.transform = leftReveal >= 0.99 ? "" : `rotateX(${((1 - leftReveal) * 28).toFixed(2)}deg)`;
-      this.leftWingEl.style.opacity = leftReveal.toFixed(3);
-      this.leftWingEl.style.pointerEvents = p >= 0.72 ? "auto" : "none";
+      // Top index wing stays folded while closed (0..0.48), then unfolds cleanly upward -> flat as cover crosses +90deg
+      if (p < 0.48) {
+        this.leftWingEl.style.opacity = "0";
+        this.leftWingEl.style.transform = "rotateX(-78deg)";
+        this.leftWingEl.style.pointerEvents = "none";
+      } else {
+        const wingT = clamp((p - 0.48) / 0.52, 0, 1);
+        const wingAngle = -78 * (1 - wingT);
+        const wingOpacity = clamp((p - 0.48) / 0.24, 0, 1);
+        this.leftWingEl.style.opacity = wingOpacity.toFixed(3);
+        this.leftWingEl.style.transform = wingT >= 0.99 ? "" : `rotateX(${wingAngle.toFixed(2)}deg)`;
+        this.leftWingEl.style.pointerEvents = p >= 0.85 ? "auto" : "none";
+      }
     } else {
+      // Clear any mobile inline cover geometry when returning to desktop >= 768px
+      this.frontCoverLeafEl.style.top = "";
+      this.frontCoverLeafEl.style.left = "";
+      this.frontCoverLeafEl.style.width = "";
+      this.frontCoverLeafEl.style.height = "";
+      this.frontCoverLeafEl.style.right = "";
+      this.frontCoverLeafEl.style.bottom = "";
+      this.frontCoverLeafEl.style.transformOrigin = "";
+
+      const shiftX = -25 * (1 - p);
+      this.bookAssemblyEl.style.transform = `translate3d(${shiftX.toFixed(2)}%, 0, 0)`;
+      if (this.bookHintEl) {
+        this.bookHintEl.style.transform = "";
+      }
+
+      const coverScaleY = 1 - 0.12 * bendSin;
+
       // Desktop 2-page spread: Front hardcover swings 0deg -> -180deg around the center spiral spine
       const coverAngle = -180 * p;
       const coverBackSettleFade = p <= 0.84 ? 1 : clamp(1 - (p - 0.84) / 0.16, 0, 1);
@@ -1046,45 +1113,71 @@ export class ParticipationDeckController {
 
     const clampedAngle = clamp(angleDeg, -180, 0);
     const absAngle = Math.abs(clampedAngle);
-    const norm = absAngle / 180; // 0 (right flat) -> 1 (left flat)
+    const norm = absAngle / 180; // 0 (bottom/right flat) -> 1 (top/left flat)
     const bendSin = Math.sin(norm * Math.PI);
 
-    const isMobile = window.innerWidth <= 820;
-    const fadeStart = isMobile ? 0.56 : 0.88;
+    const isMobile = isMobileViewport();
+    const fadeStart = 0.86;
     const leafOpacity = norm <= fadeStart ? 1 : clamp(1 - (norm - fadeStart) / (1 - fadeStart), 0, 1);
-    const curlScaleY = 1 - 0.14 * bendSin;
 
-    if (norm < 0.5) {
-      // First half (0deg -> -90deg): Front certificate sheet lifting from right toward center spine
-      this.turnLeafEl.style.visibility = "visible";
-      this.turnLeafEl.style.opacity = isMobile ? leafOpacity.toFixed(3) : "1";
-      this.turnLeafEl.style.transform = `translate3d(0, 0, 4px) scaleY(${curlScaleY.toFixed(
-        4
-      )}) rotateY(${clampedAngle.toFixed(2)}deg)`;
-
+    if (isMobile) {
+      // Mobile < 768px: Upward rotateX flip (0 -> +90deg bottom leaf, -90deg -> 0deg top ruled leaf)
+      this.turnLeafEl.style.transformOrigin = "center -10px";
       if (this.turnLeafBackEl) {
-        this.turnLeafBackEl.style.visibility = "hidden";
+        this.turnLeafBackEl.style.transformOrigin = "center calc(100% + 10px)";
       }
-    } else if (isMobile) {
-      // Mobile single-column fallback smoothly settles into spine center
-      this.turnLeafEl.style.visibility = "visible";
-      this.turnLeafEl.style.opacity = leafOpacity.toFixed(3);
-      this.turnLeafEl.style.transform = `translate3d(0, 0, 4px) scaleY(${curlScaleY.toFixed(
-        4
-      )}) rotateY(${clampedAngle.toFixed(2)}deg)`;
-      if (this.turnLeafBackEl) {
-        this.turnLeafBackEl.style.visibility = "hidden";
+      const curlScaleX = 1 - 0.1 * bendSin;
+
+      if (norm < 0.5) {
+        const upAngle = norm * 180;
+        this.turnLeafEl.style.visibility = "visible";
+        this.turnLeafEl.style.opacity = "1";
+        this.turnLeafEl.style.transform = `translate3d(0, 0, 4px) scaleX(${curlScaleX.toFixed(
+          4
+        )}) rotateX(${upAngle.toFixed(2)}deg)`;
+        if (this.turnLeafBackEl) {
+          this.turnLeafBackEl.style.visibility = "hidden";
+        }
+      } else {
+        this.turnLeafEl.style.visibility = "hidden";
+        if (this.turnLeafBackEl) {
+          const backUpAngle = -180 * (1 - norm); // -90deg -> 0deg onto Top Index
+          this.turnLeafBackEl.style.visibility = "visible";
+          this.turnLeafBackEl.style.opacity = leafOpacity.toFixed(3);
+          this.turnLeafBackEl.style.transform = `translate3d(0, 0, 6px) scaleX(${curlScaleX.toFixed(
+            4
+          )}) rotateX(${backUpAngle.toFixed(2)}deg)`;
+        }
       }
     } else {
-      // Second half (-90deg -> -180deg): Ruled ivory back sheet sweeps +90deg -> 0deg across Left Index
-      this.turnLeafEl.style.visibility = "hidden";
+      this.turnLeafEl.style.transformOrigin = "";
       if (this.turnLeafBackEl) {
-        const backAngle = 180 + clampedAngle; // +90 -> 0deg, always front-facing
-        this.turnLeafBackEl.style.visibility = "visible";
-        this.turnLeafBackEl.style.opacity = leafOpacity.toFixed(3);
-        this.turnLeafBackEl.style.transform = `translate3d(0, 0, 6px) scaleY(${curlScaleY.toFixed(
+        this.turnLeafBackEl.style.transformOrigin = "";
+      }
+      const curlScaleY = 1 - 0.14 * bendSin;
+
+      if (norm < 0.5) {
+        // First half (0deg -> -90deg): Front certificate sheet lifting from right toward center spine
+        this.turnLeafEl.style.visibility = "visible";
+        this.turnLeafEl.style.opacity = "1";
+        this.turnLeafEl.style.transform = `translate3d(0, 0, 4px) scaleY(${curlScaleY.toFixed(
           4
-        )}) rotateY(${backAngle.toFixed(2)}deg)`;
+        )}) rotateY(${clampedAngle.toFixed(2)}deg)`;
+
+        if (this.turnLeafBackEl) {
+          this.turnLeafBackEl.style.visibility = "hidden";
+        }
+      } else {
+        // Second half (-90deg -> -180deg): Ruled ivory back sheet sweeps +90deg -> 0deg across Left Index
+        this.turnLeafEl.style.visibility = "hidden";
+        if (this.turnLeafBackEl) {
+          const backAngle = 180 + clampedAngle; // +90 -> 0deg, always front-facing
+          this.turnLeafBackEl.style.visibility = "visible";
+          this.turnLeafBackEl.style.opacity = leafOpacity.toFixed(3);
+          this.turnLeafBackEl.style.transform = `translate3d(0, 0, 6px) scaleY(${curlScaleY.toFixed(
+            4
+          )}) rotateY(${backAngle.toFixed(2)}deg)`;
+        }
       }
     }
 
@@ -1092,7 +1185,7 @@ export class ParticipationDeckController {
     if (this.frontSheenEl) {
       const pos = clamp(12 + norm * 165, 0, 100);
       this.frontSheenEl.style.opacity = (0.08 + bendSin * 0.44).toFixed(3);
-      this.frontSheenEl.style.backgroundPosition = `${pos.toFixed(1)}% 50%`;
+      this.frontSheenEl.style.backgroundPosition = isMobile ? `50% ${pos.toFixed(1)}%` : `${pos.toFixed(1)}% 50%`;
     }
     if (this.frontCreaseEl) {
       this.frontCreaseEl.style.opacity = (0.14 + bendSin * 0.42).toFixed(3);
@@ -1101,25 +1194,24 @@ export class ParticipationDeckController {
     if (this.backSheenEl) {
       const pos = clamp((norm - 0.5) * 195, 0, 100);
       this.backSheenEl.style.opacity = (0.06 + bendSin * 0.36).toFixed(3);
-      this.backSheenEl.style.backgroundPosition = `${pos.toFixed(1)}% 50%`;
+      this.backSheenEl.style.backgroundPosition = isMobile ? `50% ${pos.toFixed(1)}%` : `${pos.toFixed(1)}% 50%`;
     }
     if (this.backCreaseEl) {
       this.backCreaseEl.style.opacity = (0.12 + bendSin * 0.38).toFixed(3);
     }
 
-    // Dynamic shadow cast onto underlying right-hand certificate page
+    // Dynamic shadow cast onto underlying certificate page
     if (this.rightCastShadowEl) {
       let shadowAlpha = 0;
       if (direction === "next") {
-        // Darkest near the spine while sheet lifts above right page, sharpening & clearing past -90deg
         shadowAlpha = norm <= 0.5 ? bendSin * 0.44 : Math.max(0, (1 - (norm - 0.5) * 2) * 0.4);
       } else {
-        // Backward turn sweeps down onto right page: sharpens toward landing and fades cleanly at 0deg
         shadowAlpha = norm <= 0.5 ? bendSin * 0.42 : Math.max(0, (1 - (norm - 0.5) * 2) * 0.34);
       }
       this.rightCastShadowEl.style.opacity = shadowAlpha.toFixed(3);
       const shadowSpread = 30 + (1 - norm) * 44;
-      this.rightCastShadowEl.style.background = `linear-gradient(to right, rgba(28, 25, 23, 0.52) 0%, rgba(28, 25, 23, 0.16) ${shadowSpread.toFixed(
+      const dirAxis = isMobile ? "to bottom" : "to right";
+      this.rightCastShadowEl.style.background = `linear-gradient(${dirAxis}, rgba(28, 25, 23, 0.52) 0%, rgba(28, 25, 23, 0.16) ${shadowSpread.toFixed(
         1
       )}%, transparent 86%)`;
     }
@@ -1402,6 +1494,8 @@ export class ParticipationDeckController {
 
   public dispose(): void {
     this.isDisposed = true;
+    this.stopSectionObserver?.();
+    this.stopSectionObserver = null;
     this.closeLightbox();
     this.cancelTurnAnimation();
     if (this.coverTweenRaf) {

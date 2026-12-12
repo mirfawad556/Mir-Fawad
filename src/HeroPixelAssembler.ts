@@ -1,3 +1,5 @@
+import { getTargetPixelRatio } from "./viewportPerf";
+
 export interface CharParticle {
   charIndex: number;
   startX: number;
@@ -227,7 +229,7 @@ export class HeroPixelAssembler {
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getTargetPixelRatio();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     this.canvas.width = Math.floor(vw * dpr);
@@ -450,7 +452,7 @@ export class SectionHeadingPixelAssembler {
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getTargetPixelRatio();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     this.canvas.width = Math.floor(vw * dpr);
@@ -755,7 +757,7 @@ class SingleCardPixelAssembler {
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getTargetPixelRatio();
     this.cardWidth = Math.max(200, this.card.clientWidth);
     this.cardHeight = Math.max(150, this.card.clientHeight);
     const expBox = getCardLocalBox(this.card, this.expandableEl);

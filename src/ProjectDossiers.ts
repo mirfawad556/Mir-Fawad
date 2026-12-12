@@ -1,5 +1,6 @@
 import { snappyImpactEase } from "./HeroPixelAssembler";
 import { escapeHtml, sanitizeExternalUrl } from "./security";
+import { getTargetPixelRatio, isMobileViewport, observeSectionVisibility } from "./viewportPerf";
 
 export interface DossierSpec {
   cardId: 1 | 2 | 3 | 4;
@@ -205,9 +206,27 @@ export class ProjectDossierController {
   private readonly units: DossierUnit[] = [];
   private activeCardId: number | null = null;
   private onStateChange: ((activeCardId: number | null) => void) | null = null;
+  private isSecVisible = true;
+  private stopSectionObserve: (() => void) | null = null;
 
   constructor(rowsContainer: HTMLElement | null) {
     if (!rowsContainer) return;
+
+    this.stopSectionObserve = observeSectionVisibility(
+      rowsContainer.closest("section") ?? rowsContainer,
+      (visible) => {
+        this.isSecVisible = visible;
+        if (!visible) {
+          for (const unit of this.units) {
+            if (unit.rafId) {
+              cancelAnimationFrame(unit.rafId);
+              unit.rafId = 0;
+            }
+          }
+        }
+      },
+      "120px 0px"
+    );
 
     DOSSIER_SPECS.forEach((spec, idx) => {
       const rowEl = rowsContainer.querySelector<HTMLElement>(`.bento-row[data-card-id="${spec.cardId}"]`);
@@ -395,9 +414,17 @@ export class ProjectDossierController {
 
   private runTitlePixelAssembly(unit: DossierUnit): void {
     this.stopTitlePixels(unit);
+
+    if (isMobileViewport()) {
+      for (const tok of unit.titleTokens) {
+        tok.classList.add("is-crystallized", "is-flash");
+      }
+      return;
+    }
+
     const w = Math.max(240, unit.dossierEl.clientWidth);
     const h = Math.max(180, unit.dossierEl.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getTargetPixelRatio();
 
     unit.pixelCanvas.width = Math.floor(w * dpr);
     unit.pixelCanvas.height = Math.floor(h * dpr);
@@ -466,7 +493,7 @@ export class ProjectDossierController {
 
     const t0 = performance.now();
     const tick = () => {
-      if (this.activeCardId !== unit.cardId || !unit.ctx) {
+      if (this.activeCardId !== unit.cardId || !unit.ctx || !this.isSecVisible) {
         this.stopTitlePixels(unit);
         return;
       }
@@ -525,6 +552,8 @@ export class ProjectDossierController {
   }
 
   public dispose(): void {
+    this.stopSectionObserve?.();
+    this.stopSectionObserve = null;
     for (const u of this.units) {
       if (u.titleTimer !== null) {
         window.clearTimeout(u.titleTimer);

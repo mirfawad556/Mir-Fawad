@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { buildPixelWordmark, PixelVoxelCell } from "./pixelFont";
 import { buildNeuralCoalescePoints } from "./SiteBuilder3D";
+import { getTargetPixelRatio, isMobileViewport } from "./viewportPerf";
 
 const MAX_MAGIC_MOTES = 1400;
 
@@ -44,7 +45,7 @@ export class PixelTitle3D {
     uAssemble: { value: 0 },
     uDissolve: { value: 0 },
     uMorphOffset: { value: new THREE.Vector3(2.0, 0, 0) },
-    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+    uPixelRatio: { value: getTargetPixelRatio() },
   };
 
   constructor(maxAnisotropy = 4) {
@@ -719,7 +720,7 @@ export class PixelTitle3D {
   }
 
   public setPixelRatio(dpr: number): void {
-    this.uniforms.uPixelRatio.value = Math.min(dpr, 2);
+    this.uniforms.uPixelRatio.value = Math.min(dpr, isMobileViewport() ? 1.5 : 2);
   }
 
   public dispose(): void {

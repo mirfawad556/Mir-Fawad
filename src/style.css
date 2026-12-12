@@ -1507,44 +1507,121 @@ body:not(.intro-locked) #scene-canvas {
 /* Responsive Breakpoints                                                     */
 /* -------------------------------------------------------------------------- */
 
+.is-sec-paused * {
+  animation-play-state: paused !important;
+}
+
 @media (max-width: 767px) {
-  .bento-top-row {
-    grid-template-columns: 1fr;
-    gap: 24px;
+  /* Light Mobile Glass & GPU-Friendly Surfaces (< 768px) */
+  .intro-hint,
+  .brand-mark,
+  .replay-btn,
+  .status-badge,
+  .glass-btn,
+  .telemetry-box,
+  .project-dossier,
+  .cert-orbit-hud,
+  .cert-orbit-card,
+  .cert-modal {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
-  .deck-dock {
-    justify-self: center;
-    width: 224px;
-    height: 304px;
+  .intro-hint,
+  .brand-mark,
+  .replay-btn,
+  .status-badge,
+  .telemetry-box,
+  .project-dossier,
+  .cert-orbit-hud,
+  .cert-orbit-card,
+  .cert-modal {
+    background: rgba(8, 19, 14, 0.92);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
+  }
+
+  .glass-btn {
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.44);
+  }
+
+  .glass-btn--primary {
+    background: rgba(14, 42, 30, 0.92);
+  }
+
+  .cert-modal-backdrop,
+  .tw-lightbox-backdrop {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .cert-orbit-scroll-layer,
+  .cert-orbit-stage,
+  .cert-orbit-card {
+    touch-action: pan-y;
+  }
+
+  /* Section 02: Crisp 2D Compact Vertical Stack (< 768px) */
+  .bento-top-row {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  #deck-dock,
+  .deck-dock,
+  .bento-cover-meta,
+  .bento-pixel-canvas {
+    display: none !important;
   }
 
   .bento-grid {
-    gap: 40px;
-    margin-top: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    margin-top: 24px;
   }
 
   .bento-row {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 350px;
     gap: 0;
+    opacity: 0;
+    transform: translate3d(0, -20px, 0);
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bento-row.is-mobile-card-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 
   .bento-card-slot {
     order: 1;
-    height: 426px;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    perspective: none;
   }
 
   .bento-circuit-slot {
     order: 2;
     width: 100%;
-    height: 22px;
+    height: 18px;
     display: none;
   }
 
   .bento-dossier-slot {
     order: 3;
     width: 100%;
+    min-height: 0;
     display: none;
+    justify-content: center !important;
   }
 
   .bento-row.is-active .bento-circuit-slot,
@@ -1560,33 +1637,155 @@ body:not(.intro-locked) #scene-canvas {
   .bento-row.is-active .dossier-mobile-trace {
     display: block;
     width: 24px;
-    height: 22px;
+    height: 18px;
     margin: 0 auto;
     border-left: 1.5px solid #34d399;
     border-right: 1.5px solid rgba(167, 243, 208, 0.55);
-    box-shadow: 0 0 10px rgba(52, 211, 153, 0.35);
   }
 
   .bento-card {
-    padding: 20px 20px;
+    display: block;
+    width: 100%;
+    max-width: 350px;
+    height: auto;
+    min-height: 0;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(8, 19, 14, 0.92);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(167, 243, 208, 0.2);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    transform-style: flat !important;
+    perspective: none !important;
+  }
+
+  .bento-inner {
+    gap: 10px;
+  }
+
+  .bento-compact-head {
+    padding-bottom: 8px;
+  }
+
+  .bento-stage {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .bento-card.is-dossier-open {
+    border-color: #10b981;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.58),
+      0 0 16px rgba(16, 185, 129, 0.24),
+      inset 0 1px 0 rgba(167, 243, 208, 0.34);
   }
 
   .bento-expandable {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+    width: auto;
     height: auto;
-    gap: 8px;
+    gap: 6px;
+    perspective: none;
+    transform-style: flat;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+
+  .bento-card .card-word-token,
+  .bento-card .bento-chips li.card-chip-token {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .bento-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+
+  .bento-title {
+    font-size: 1.04rem;
+    line-height: 1.22;
+  }
+
+  .bento-desc {
+    font-size: 0.78rem;
+    line-height: 1.42;
   }
 
   .bento-chips {
-    gap: 6px;
-    margin-top: 4px;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .bento-chips li {
+    padding: 3px 7.5px;
+    font-size: 8.5px;
+  }
+
+  .bento-proof-trigger {
+    opacity: 1 !important;
+    transform: none !important;
+    font-size: 8.5px;
+    margin-top: 2px;
+    letter-spacing: 0.11em;
+  }
+
+  .bento-schematic {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    flex: 0 0 52px;
+    width: 52px !important;
+    height: 52px !important;
+    padding: 5px;
+    margin-top: 2px;
+    border-radius: 10px;
+    border: 1px solid rgba(167, 243, 208, 0.22);
+    background: rgba(8, 19, 14, 0.92);
+    transform: none !important;
   }
 
   .project-dossier {
     width: 100%;
-    max-width: 460px;
-    min-height: auto;
-    padding: 14px 16px;
+    max-width: 350px;
+    min-height: 0;
+    padding: 14px;
+    transform: translate3d(0, -10px, 0);
+  }
+
+  .project-dossier.is-open {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .dossier-status-row {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .dossier-index {
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .dossier-status-pill {
+    padding: 2px 7px;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .dossier-close-btn {
+    padding: 2.5px 6px;
+    font-size: 9px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .dossier-middle-grid {
@@ -1595,7 +1794,7 @@ body:not(.intro-locked) #scene-canvas {
   }
 
   .dossier-preview-box {
-    height: 78px;
+    height: 76px;
     padding: 4px;
   }
 }
@@ -3786,154 +3985,51 @@ body:not(.intro-locked) #scene-canvas {
   transform: translateY(-1px);
 }
 
-@media (max-width: 820px) {
+@media (max-width: 767px) {
+  .tw-book-viewport {
+    padding: 12px 0 8px;
+  }
+
+  .tw-book-stage-3d {
+    width: 92vw;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+
   .tw-book-assembly {
     grid-template-columns: 1fr;
     min-height: 0;
+    padding-bottom: 28px;
+    touch-action: pan-y;
   }
 
+  /* Row 1: Top Half — Compact Index Directory & Controls */
   .tw-book-wing-left {
     grid-column: 1;
-    padding: 12px 26px 0 12px;
+    grid-row: 1;
+    padding: 10px 10px 0 10px;
     transform-origin: center bottom;
   }
 
   .tw-left-board-shell {
     left: 0;
-    right: 20px;
+    right: 0;
+    top: 0;
     bottom: -8px;
     border-radius: 14px 14px 4px 4px;
   }
 
   .tw-paper-stack-left {
-    top: 11px;
+    top: 8px;
     bottom: 0;
-    left: 11px;
-    right: 24px;
+    left: 8px;
+    right: 8px;
     border-radius: 6px 6px 0 0;
-  }
-
-  .tw-book-spine {
-    grid-column: 1;
-    height: 24px;
-    margin: 0 26px 0 12px;
-  }
-
-  .tw-book-wing-right {
-    grid-column: 1;
-    padding: 0 26px 12px 12px;
-  }
-
-  .tw-right-board-shell {
-    top: -8px;
-    bottom: 0;
-    left: 0;
-    right: 20px;
-    border-radius: 4px 4px 14px 14px;
-  }
-
-  .tw-paper-stack-right {
-    top: 0;
-    bottom: 10px;
-    left: 11px;
-    right: 24px;
-    border-radius: 0 0 6px 6px;
-  }
-
-  .tw-front-cover-leaf {
-    inset: 0 20px 0 0;
-  }
-
-  .tw-cover-face {
-    border-radius: 6px 14px 14px 6px;
-  }
-
-  .tw-cover-punch-holes {
-    top: 26px;
-    bottom: 26px;
-    left: 10px;
-  }
-
-  .tw-cover-mobile-rings {
-    position: absolute;
-    top: 24px;
-    bottom: 24px;
-    left: -13px;
-    width: 30px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    pointer-events: none;
-    z-index: 6;
-  }
-
-  .tw-cover-mobile-rings .tw-wire-pair {
-    flex-direction: column;
-    width: 100%;
-    height: auto;
-    gap: 3px;
-  }
-
-  .tw-cover-mobile-rings .tw-wire-loop {
-    width: 100%;
-    height: 3.5px;
-    background: linear-gradient(
-      180deg,
-      #4c3820 0%,
-      #9f7d52 24%,
-      #ecd8b8 48%,
-      #8c6d46 76%,
-      #3d2b17 100%
-    );
-  }
-
-  .tw-cover-stitch-frame {
-    inset: 9px 9px 9px 26px;
-  }
-
-  .tw-cover-editorial {
-    padding: 30px 22px 30px 38px;
-    justify-content: center;
-    gap: 26px;
-  }
-
-  .tw-cover-title-block {
-    margin: 0;
-  }
-
-  .tw-cover-main-title {
-    font-size: 1.52rem;
-  }
-
-  .tw-book-linen-bevel {
-    inset: 6px;
-  }
-
-  .tw-book-tabs {
-    top: 28px;
-    bottom: 28px;
-    right: -1px;
-    width: 30px;
-    justify-content: center;
-  }
-
-  .tw-book-tab {
-    width: 24px;
-    min-height: 38px;
-    max-height: 50px;
-  }
-
-  .tw-book-tab.is-active {
-    width: 30px;
-  }
-
-  .tw-tab-code {
-    font-size: 8.5px;
   }
 
   .tw-book-page-left {
     border-radius: 6px 6px 2px 2px;
-    padding: 20px 18px 26px;
+    padding: 10px 12px 14px;
     background-image:
       radial-gradient(rgba(140, 118, 86, 0.045) 0.7px, transparent 0.7px),
       linear-gradient(
@@ -3947,45 +4043,32 @@ body:not(.intro-locked) #scene-canvas {
     box-shadow: inset 0 -10px 18px rgba(92, 74, 52, 0.1);
   }
 
-  .tw-book-page-right {
-    border-radius: 2px 2px 6px 6px;
-    padding: 26px 16px 20px;
-    background-image:
-      radial-gradient(rgba(140, 118, 86, 0.045) 0.7px, transparent 0.7px),
-      linear-gradient(
-        to top,
-        #faf6ee 0%,
-        #faf6ee 86%,
-        #ede4d2 96%,
-        #dcd0ba 100%
-      );
-    background-size: 16px 16px, 100% 100%;
-    box-shadow: inset 0 10px 18px rgba(92, 74, 52, 0.1);
+  .tw-index-header {
+    padding-bottom: 6px;
+    margin-bottom: 4px;
   }
 
-  .tw-book-spine-holes {
-    top: auto;
-    bottom: auto;
-    left: 20px;
-    right: 20px;
-    width: auto;
-    height: 11px;
-    flex-direction: row;
+  .tw-index-title {
+    font-size: 0.74rem;
+    letter-spacing: 0.12em;
   }
 
-  .tw-book-spine-holes.left {
-    right: 20px;
-    bottom: 8px;
+  .tw-index-row {
+    padding: 5px 6px 5px 4px;
+    font-size: 0.69rem;
   }
 
-  .tw-book-spine-holes.right {
-    left: 20px;
-    top: 8px;
+  .tw-index-footer {
+    padding-top: 6px;
   }
 
-  .tw-spine-hole {
-    width: 9px;
-    height: 9px;
+  /* Row 2: Horizontal Center Brushed-Bronze Spiral Spine (Top Edge of Closed Cover) */
+  .tw-book-spine {
+    grid-column: 1;
+    grid-row: 2;
+    height: 22px;
+    margin: 0 10px;
+    z-index: 12;
   }
 
   .tw-spine-gutter {
@@ -4001,10 +4084,10 @@ body:not(.intro-locked) #scene-canvas {
   }
 
   .tw-spine-rings {
-    top: -11px;
-    bottom: -11px;
-    left: 19px;
-    right: 19px;
+    top: -10px;
+    bottom: -10px;
+    left: 18px;
+    right: 18px;
     flex-direction: row;
   }
 
@@ -4028,51 +4111,248 @@ body:not(.intro-locked) #scene-canvas {
     );
   }
 
-  .tw-book-wing-right,
-  .tw-book-spine {
-    transition: opacity 0.16s ease;
+  /* Row 3: Bottom Half — Gallery-Matted Certificate Mount */
+  .tw-book-wing-right {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 0 10px 10px 10px;
   }
 
-  .tw-index-row {
-    padding: 9px 8px 9px 4px;
-    font-size: 0.75rem;
+  .tw-right-board-shell {
+    top: -8px;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-radius: 4px 4px 14px 14px;
   }
 
-  .tw-index-footer {
-    padding-top: 10px;
+  .tw-paper-stack-right {
+    top: 0;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    border-radius: 0 0 6px 6px;
+  }
+
+  .tw-book-page-right {
+    border-radius: 2px 2px 6px 6px;
+    padding: 18px 12px 12px;
+    background-image:
+      radial-gradient(rgba(140, 118, 86, 0.045) 0.7px, transparent 0.7px),
+      linear-gradient(
+        to top,
+        #faf6ee 0%,
+        #faf6ee 86%,
+        #ede4d2 96%,
+        #dcd0ba 100%
+      );
+    background-size: 16px 16px, 100% 100%;
+    box-shadow: inset 0 10px 18px rgba(92, 74, 52, 0.1);
+  }
+
+  .tw-book-spine-holes {
+    top: auto;
+    bottom: auto;
+    left: 18px;
+    right: 18px;
+    width: auto;
+    height: 10px;
+    flex-direction: row;
+  }
+
+  .tw-book-spine-holes.left {
+    bottom: 7px;
+  }
+
+  .tw-book-spine-holes.right {
+    top: 7px;
+  }
+
+  .tw-spine-hole {
+    width: 8px;
+    height: 8px;
+  }
+
+  .tw-book-linen-bevel {
+    inset: 6px;
+  }
+
+  /* Bottom-Edge Stepped Terracotta Tabs (P.01–P.06) */
+  .tw-book-tabs {
+    top: auto;
+    bottom: 0;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    height: 28px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .tw-book-tab {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    height: 22px;
+    padding: 0 2px;
+    border-radius: 0 0 7px 7px;
+    border-top: none;
+    border-left: 1px solid rgba(250, 246, 238, 0.14);
+    border-right: 1px solid rgba(250, 246, 238, 0.14);
+    border-bottom: 1px solid rgba(250, 246, 238, 0.14);
+    justify-content: center;
+    align-items: center;
+    transform-origin: top center;
+  }
+
+  .tw-book-tab.is-active {
+    width: auto;
+    height: 28px;
+  }
+
+  .tw-tab-code {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+  }
+
+  /* Top-Hinged Pocket Diary Hardcover */
+  .tw-front-cover-leaf {
+    transform-origin: center -6px;
+  }
+
+  .tw-cover-face {
+    border-radius: 6px 6px 14px 14px;
+  }
+
+  .tw-cover-mobile-rings {
+    display: none;
+  }
+
+  .tw-cover-punch-holes {
+    top: 7px;
+    bottom: auto;
+    left: 26px;
+    right: 26px;
+    width: auto;
+    height: 10px;
+    flex-direction: row;
+  }
+
+  .tw-cover-stitch-frame {
+    inset: 24px 10px 10px 10px;
+    border-radius: 4px 4px 10px 10px;
+  }
+
+  .tw-cover-editorial {
+    padding: 28px 18px 20px;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .tw-cover-title-block {
+    margin: 0;
+  }
+
+  .tw-cover-main-title {
+    font-size: 1.24rem;
+  }
+
+  .tw-cover-subtitle {
+    font-size: 0.72rem;
+  }
+
+  .tw-cover-inside {
+    transform: rotateX(180deg) translateZ(1px);
+    border-radius: 14px 14px 6px 6px;
+  }
+
+  .tw-cover-stitch-inside {
+    inset: 10px 10px 24px 10px;
+    border-radius: 10px 10px 4px 4px;
+  }
+
+  .tw-cover-inside-shadow {
+    background: linear-gradient(
+      to top,
+      rgba(28, 25, 23, 0.16) 0%,
+      transparent 30%
+    );
+  }
+
+  .tw-cover-under-shadow {
+    background: linear-gradient(
+      to bottom,
+      rgba(28, 25, 23, 0.56) 0%,
+      rgba(28, 25, 23, 0.24) 44%,
+      transparent 88%
+    );
   }
 
   .tw-right-perspective {
     min-height: 0;
+    touch-action: pan-y;
   }
 
   .tw-sheet-cast-shadow {
-    inset: -26px -16px -20px -16px;
+    inset: -20px -14px -14px -14px;
   }
 
   .tw-turn-leaf {
-    transform-origin: left center;
+    transform-origin: center -10px;
+  }
+
+  .tw-turn-leaf-back {
+    transform-origin: center calc(100% + 10px);
   }
 
   .tw-leaf-front {
-    padding: 26px 16px 20px;
+    padding: 20px 14px 14px;
     border-radius: 2px 2px 6px 6px;
   }
 
+  .tw-leaf-back {
+    padding: 14px 14px 20px;
+    border-radius: 6px 6px 2px 2px;
+  }
+
+  .tw-leaf-crease.front {
+    background: linear-gradient(
+      to bottom,
+      rgba(28, 25, 23, 0.34) 0%,
+      rgba(28, 25, 23, 0.12) 14%,
+      transparent 38%
+    );
+  }
+
+  .tw-leaf-crease.back {
+    background: linear-gradient(
+      to top,
+      rgba(28, 25, 23, 0.34) 0%,
+      rgba(28, 25, 23, 0.12) 14%,
+      transparent 38%
+    );
+  }
+
   .tw-gallery-mat {
-    padding: 9px;
+    padding: 8px;
   }
 
   .tw-sheet-title {
-    font-size: 0.84rem;
+    font-size: 0.82rem;
   }
 
   .tw-sheet-meta {
-    font-size: 9px;
+    font-size: 8.5px;
   }
 
   .tw-book-hint {
-    font-size: 8.5px;
-    letter-spacing: 0.1em;
+    font-size: 8.2px;
+    letter-spacing: 0.08em;
   }
 }

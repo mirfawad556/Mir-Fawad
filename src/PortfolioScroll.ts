@@ -11,6 +11,7 @@ import {
   SectionHeadingPixelAssembler,
   snappyImpactEase,
 } from "./HeroPixelAssembler";
+import { isMobileViewport, observeSectionVisibility } from "./viewportPerf";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -101,9 +102,11 @@ export class PortfolioScrollController {
   private readonly participationDeck: ParticipationDeckController;
   private readonly portfolioMain: HTMLElement | null;
   private readonly siteHud: HTMLElement | null;
+  private readonly bentoSection: HTMLElement | null;
   private readonly bentoArena: HTMLElement | null;
   private readonly bentoGrid: HTMLElement | null;
   private readonly deckDock: HTMLElement | null;
+  private readonly bentoRows: HTMLElement[];
   private readonly bentoCards: HTMLElement[];
   private readonly heroBadge: HTMLElement | null;
   private readonly heroButtons: HTMLElement[];
@@ -116,6 +119,8 @@ export class PortfolioScrollController {
   private sec03OrbitProxy = { z: -480, scale: 0.65, opacity: 0, spinDeg: 0 };
   private sec04BookProxy = { open: 0 };
   private deckScrubTrigger: ScrollTrigger | null = null;
+  private mobileCardObserver: IntersectionObserver | null = null;
+  private stopSec02Observe: (() => void) | null = null;
   private triggers: ScrollTrigger[] = [];
   private shockwaveTimers: number[] = [];
   private cardAssembled: boolean[] = [];
@@ -125,9 +130,11 @@ export class PortfolioScrollController {
   constructor() {
     this.portfolioMain = document.getElementById("portfolio-main");
     this.siteHud = document.getElementById("site-hud");
+    this.bentoSection = document.getElementById("projects-bento");
     this.bentoArena = document.getElementById("bento-arena");
     this.bentoGrid = document.getElementById("bento-grid");
     this.deckDock = document.getElementById("deck-dock");
+    this.bentoRows = Array.from(document.querySelectorAll<HTMLElement>(".bento-row"));
     this.bentoCards = Array.from(document.querySelectorAll<HTMLElement>(".bento-card"));
     this.cardAssembled = this.bentoCards.map(() => false);
     this.heroBadge = document.querySelector<HTMLElement>(".status-badge");
@@ -153,13 +160,21 @@ export class PortfolioScrollController {
     this.credentialsVault = new CredentialsVaultController();
     this.participationDeck = new ParticipationDeckController();
     this.dossierController.setOnStateChange(() => {
-      if (window.innerWidth < 768 && this.isPortfolioActive) {
+      if (isMobileViewport() && this.isPortfolioActive) {
         window.requestAnimationFrame(() => {
           this.lenis.resize();
           ScrollTrigger.refresh();
         });
       }
     });
+
+    this.stopSec02Observe = observeSectionVisibility(
+      this.bentoSection,
+      (visible) => {
+        this.bentoSection?.classList.toggle("is-sec-paused", !visible);
+      },
+      "120px 0px"
+    );
 
     this.lenis = new Lenis({
       lerp: 0.085,
@@ -186,6 +201,7 @@ export class PortfolioScrollController {
     grid.addEventListener(
       "pointermove",
       (e: PointerEvent) => {
+        if (e.pointerType === "touch" || isMobileViewport()) return;
         for (const card of this.bentoCards) {
           const rect = card.getBoundingClientRect();
           const x = e.clientX - rect.left;
@@ -209,8 +225,7 @@ export class PortfolioScrollController {
       card.addEventListener("click", (e) => {
         e.stopPropagation();
         if (!this.isPortfolioActive || !cardId) return;
-        // Do not open opposite pop-up while still compacted inside the top-right deck
-        if (card.clientWidth < 255) return;
+        if (!isMobileViewport() && card.clientWidth < 255) return;
         this.dossierController.toggleCard(cardId);
       });
     });
@@ -317,6 +332,31 @@ export class PortfolioScrollController {
 
   private applyStackedDeckPose(): void {
     if (this.bentoCards.length === 0) return;
+
+    if (isMobileViewport()) {
+      this.bentoCards.forEach((card) => {
+        const slotEl = card.parentElement as HTMLElement | null;
+        if (slotEl) {
+          slotEl.style.height = "";
+        }
+        gsap.set(card, { clearProps: "transform,width,height,rotation,scale,filter,zIndex" });
+        card.classList.add("is-blueprint-live");
+
+        const coverMeta = card.querySelector<HTMLElement>(".bento-cover-meta");
+        if (coverMeta) {
+          gsap.set(coverMeta, { clearProps: "all" });
+        }
+        const schematic = card.querySelector<HTMLElement>(".bento-schematic");
+        if (schematic) {
+          gsap.set(schematic, { clearProps: "all" });
+        }
+      });
+
+      this.cardAssembled = this.bentoCards.map(() => true);
+      this.cardPixelAssembler.revealAllImmediate();
+      return;
+    }
+
     const { deckWidth, deckHeight, slots, coverSchematic, dealtSchematic } =
       this.computeLayoutGeometry();
 
@@ -368,6 +408,38 @@ export class PortfolioScrollController {
     this.cardPixelAssembler.prepareAllHidden();
   }
 
+  private setupMobileSection02Reveal(): void {
+    this.mobileCardObserver?.disconnect();
+    this.mobileCardObserver = null;
+
+    if (typeof IntersectionObserver === "undefined") {
+      this.bentoRows.forEach((row) => row.classList.add("is-mobile-card-visible"));
+      return;
+    }
+
+    this.bentoRows.forEach((row) => {
+      const rect = row.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.94 && rect.bottom > 0) {
+        row.classList.add("is-mobile-card-visible");
+      } else {
+        row.classList.remove("is-mobile-card-visible");
+      }
+    });
+
+    this.mobileCardObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            (entry.target as HTMLElement).classList.add("is-mobile-card-visible");
+          }
+        }
+      },
+      { rootMargin: "0px 0px -6% 0px", threshold: 0.1 }
+    );
+
+    this.bentoRows.forEach((row) => this.mobileCardObserver?.observe(row));
+  }
+
   private buildDeckScrollTrigger(): void {
     if (this.bentoCards.length === 0) return;
 
@@ -375,8 +447,17 @@ export class PortfolioScrollController {
     this.deckScrubTrigger = null;
     this.dealTl?.kill();
     this.dealTl = null;
+    this.mobileCardObserver?.disconnect();
+    this.mobileCardObserver = null;
 
     this.applyStackedDeckPose();
+
+    if (isMobileViewport()) {
+      this.setupMobileSection02Reveal();
+      return;
+    }
+
+    this.bentoRows.forEach((row) => row.classList.remove("is-mobile-card-visible"));
 
     const { slots, dealtSchematic } = this.computeLayoutGeometry();
     const duration = 1.0;
@@ -581,6 +662,7 @@ export class PortfolioScrollController {
     }
 
     this.applyStackedDeckPose();
+    this.bentoRows.forEach((row) => row.classList.remove("is-mobile-card-visible"));
   }
 
   public activatePortfolio(): void {
@@ -830,7 +912,7 @@ export class PortfolioScrollController {
 
     const sec04BookTrigger = ScrollTrigger.create({
       trigger: "#events-book-mount",
-      start: "top 64%",
+      start: isMobileViewport() ? "top 34%" : "top 64%",
       end: "bottom 4%",
       scrub: 0.6,
       animation: sec04BookTl,
@@ -892,6 +974,8 @@ export class PortfolioScrollController {
     this.heroRevealTl = null;
     this.deckScrubTrigger?.kill();
     this.deckScrubTrigger = null;
+    this.mobileCardObserver?.disconnect();
+    this.mobileCardObserver = null;
     this.dealTl?.kill();
     this.dealTl = null;
     this.sec03OrbitTl?.kill();
@@ -909,6 +993,10 @@ export class PortfolioScrollController {
       window.clearTimeout(this.resizeTimer);
     }
     this.clearShockwaves();
+    this.stopSec02Observe?.();
+    this.stopSec02Observe = null;
+    this.mobileCardObserver?.disconnect();
+    this.mobileCardObserver = null;
     this.pixelAssembler.stop();
     this.secHeadingAssembler.stop();
     this.sec03HeadingAssembler.stop();
