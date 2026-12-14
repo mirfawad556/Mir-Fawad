@@ -75,15 +75,28 @@ interface ExplosionParticle {
   color: string;
 }
 
+interface DigitalRainParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  glyph: string;
+  size: number;
+  tailLen: number;
+  life: number;
+  maxLife: number;
+  isBright: boolean;
+}
+
 export interface FooterControllerHooks {
   onPrepareDetonate: () => void;
   onReplayIntro: () => void;
 }
 
 /**
- * Manages the 6 multi-color social/contact link boxes, closing quote, vertically
- * stacked "FAWAAD" signature, and the full-screen 3D implode -> charge -> Matrix
- * pixel explosion -> return-to-hero Easter egg.
+ * Manages the 6 multi-color social/contact link boxes, closing quote, full-width
+ * horizontal Matrix dot-matrix "FAWAAD" signature, and the full-screen 3D implode ->
+ * charge -> Matrix pixel & digital rain explosion -> return-to-hero Easter egg.
  */
 export class FooterController {
   private readonly mountEl: HTMLElement | null;
@@ -148,36 +161,33 @@ export class FooterController {
       `;
     }).join("");
 
-    const stackedLetters = ["F", "A", "W", "A", "A", "D"]
-      .map((ch) => `<span class="fawaad-letter">${ch}</span>`)
-      .join("");
-
     this.mountEl.innerHTML = `
-      <div class="footer-header">
-        <span class="section-eyebrow">05 // DIRECT UPLINK &amp; CLOSING</span>
+      <div class="container footer-inner">
+        <div class="footer-header">
+          <span class="section-eyebrow">05 // DIRECT UPLINK &amp; CLOSING</span>
+        </div>
+
+        <div class="footer-links-grid" role="navigation" aria-label="Contact and social links">
+          ${cardsMarkup}
+        </div>
+
+        <div id="footer-link-toast" class="footer-link-toast" role="status" aria-live="polite"></div>
+
+        <p class="footer-closing-quote">
+          &ldquo;You just scrolled through the blueprint. Thanks for stepping into Mir Fawaad&rsquo;s universe &mdash; stay obsessed, build the impossible.&rdquo;
+        </p>
       </div>
 
-      <div class="footer-links-grid" role="navigation" aria-label="Contact and social links">
-        ${cardsMarkup}
-      </div>
-
-      <div id="footer-link-toast" class="footer-link-toast" role="status" aria-live="polite"></div>
-
-      <p class="footer-closing-quote">
-        &ldquo;You just scrolled through the blueprint. Thanks for stepping into Mir Fawaad&rsquo;s universe &mdash; stay obsessed, build the impossible.&rdquo;
-      </p>
-
-      <div class="footer-spine-wrap">
+      <div class="footer-matrix-band">
+        <span class="matrix-crt-overlay" aria-hidden="true"></span>
         <button
           id="fawaad-detonate-btn"
           class="fawaad-detonate-btn"
           type="button"
           aria-label="FAWAAD — Click to detonate and return to hero"
         >
-          <span class="fawaad-vertical-stack" aria-hidden="true">
-            ${stackedLetters}
-          </span>
           <span class="fawaad-hover-tag">[ CLICK TO DETONATE ]</span>
+          <span class="matrix-fawaad-22" aria-hidden="true">FAWAAD</span>
         </button>
       </div>
     `;
@@ -382,12 +392,15 @@ export class FooterController {
 
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const count = isMobileViewport() ? 92 : 185;
-    const palette = ["#ecfdf5", "#a7f3d0", "#34d399", "#10b981", "#6ee7b7"];
+    const mobile = isMobileViewport();
+    const count = mobile ? 96 : 190;
+    const rainCount = mobile ? 26 : 56;
+    const palette = ["#ffffff", "#d9ffe3", "#00ff41", "#00e639", "#39ff6a"];
+    const glyphs = ["0", "1", "F", "A", "W", "D", "ｱ", "ｶ", "ｻ", "ﾀ", "ﾅ", "ﾐ", "ﾜ"];
 
     const particles: ExplosionParticle[] = Array.from({ length: count }, (_, i) => {
       const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
-      const speed = (isMobileViewport() ? 240 : 320) + Math.random() * 880;
+      const speed = (mobile ? 240 : 320) + Math.random() * 880;
       return {
         x: cx + (Math.random() - 0.5) * 26,
         y: cy + (Math.random() - 0.5) * 26,
@@ -399,6 +412,22 @@ export class FooterController {
         life: 0,
         maxLife: 0.44 + Math.random() * 0.24,
         color: palette[i % palette.length],
+      };
+    });
+
+    const rainParticles: DigitalRainParticle[] = Array.from({ length: rainCount }, (_, i) => {
+      const spreadX = (Math.random() - 0.5) * w * 0.88;
+      return {
+        x: cx + spreadX,
+        y: cy + (Math.random() - 0.5) * 90,
+        vx: spreadX * (0.45 + Math.random() * 0.55),
+        vy: (mobile ? 240 : 340) + Math.random() * 520,
+        glyph: glyphs[i % glyphs.length],
+        size: 13 + Math.floor(Math.random() * 8),
+        tailLen: 26 + Math.random() * 52,
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.24,
+        isBright: i % 4 === 0,
       };
     });
 
@@ -417,40 +446,40 @@ export class FooterController {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Flash glow in first ~200ms
+      // Bright green/white shockwave flash in first ~220ms
       if (elapsed < 0.22) {
-        const flashAlpha = (1 - elapsed / 0.22) * 0.72;
-        const flashRadius = Math.max(w, h) * (0.28 + elapsed * 2.2);
+        const flashAlpha = (1 - elapsed / 0.22) * 0.78;
+        const flashRadius = Math.max(w, h) * (0.3 + elapsed * 2.2);
         const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashRadius);
-        grad.addColorStop(0, `rgba(236, 253, 245, ${flashAlpha.toFixed(3)})`);
-        grad.addColorStop(0.32, `rgba(52, 211, 153, ${(flashAlpha * 0.72).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha.toFixed(3)})`);
+        grad.addColorStop(0.28, `rgba(0, 255, 65, ${(flashAlpha * 0.72).toFixed(3)})`);
         grad.addColorStop(1, "rgba(5, 8, 7, 0)");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Dual neon-green shockwave rings
+      // Dual neon #00FF41 shockwave rings
       const maxRingR = Math.hypot(cx, cy) * 1.15;
       const ring1R = maxRingR * (1 - Math.pow(1 - t, 2.2));
-      const ring1Alpha = Math.max(0, (1 - t) * 0.85);
+      const ring1Alpha = Math.max(0, (1 - t) * 0.88);
       ctx.beginPath();
       ctx.arc(cx, cy, ring1R, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(167, 243, 208, ${ring1Alpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(217, 255, 227, ${ring1Alpha.toFixed(3)})`;
       ctx.lineWidth = Math.max(1.5, (1 - t) * 7);
       ctx.stroke();
 
       if (t > 0.08) {
         const t2 = (t - 0.08) / 0.92;
         const ring2R = maxRingR * 0.86 * (1 - Math.pow(1 - t2, 2));
-        const ring2Alpha = Math.max(0, (1 - t2) * 0.55);
+        const ring2Alpha = Math.max(0, (1 - t2) * 0.62);
         ctx.beginPath();
         ctx.arc(cx, cy, ring2R, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(16, 185, 129, ${ring2Alpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(0, 255, 65, ${ring2Alpha.toFixed(3)})`;
         ctx.lineWidth = Math.max(1, (1 - t2) * 4);
         ctx.stroke();
       }
 
-      // Flying Matrix-green pixel shards
+      // Flying #00FF41 pixel shards
       for (const p of particles) {
         p.life += dt;
         const pAlpha = Math.max(0, 1 - p.life / p.maxLife);
@@ -470,6 +499,33 @@ export class FooterController {
         ctx.fillRect(-p.size * 0.5, -p.size * 0.5, p.size, p.size);
         ctx.restore();
       }
+
+      // Matrix digital rain particles with vertical phosphor trails
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const r of rainParticles) {
+        r.life += dt;
+        const rAlpha = Math.max(0, 1 - r.life / r.maxLife);
+        if (rAlpha <= 0) continue;
+
+        r.vx *= 1 - dt * 2.1;
+        r.x += r.vx * dt;
+        r.y += r.vy * dt;
+
+        ctx.globalAlpha = rAlpha * 0.45;
+        ctx.strokeStyle = "#00ff41";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y - r.tailLen);
+        ctx.lineTo(r.x, r.y - 6);
+        ctx.stroke();
+
+        ctx.globalAlpha = rAlpha;
+        ctx.fillStyle = r.isBright ? "#ffffff" : "#00ff41";
+        ctx.font = `700 ${r.size}px "Share Tech Mono", monospace`;
+        ctx.fillText(r.glyph, r.x, r.y);
+      }
+      ctx.globalAlpha = 1;
 
       if (t < 1) {
         this.explosionRaf = requestAnimationFrame(tick);

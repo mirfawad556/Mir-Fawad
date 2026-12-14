@@ -4775,13 +4775,21 @@ body.detonate-locked {
 .site-footer {
   position: relative;
   z-index: 2;
-  padding: clamp(44px, 6vh, 72px) 0 clamp(64px, 9vh, 108px);
+  padding: clamp(44px, 6vh, 72px) 0 clamp(14px, 2.5vh, 28px);
   border-top: 1px solid rgba(167, 243, 208, 0.12);
   background: linear-gradient(
     to bottom,
     rgba(5, 8, 7, 0) 0%,
     rgba(6, 13, 10, 0.55) 100%
   );
+}
+
+.footer-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(22px, 3.6vh, 40px);
+  width: 100%;
 }
 
 .footer-inner {
@@ -5045,78 +5053,51 @@ body.detonate-locked {
   filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.16));
 }
 
-/* Vertically Stacked "FAWAAD" Spine Trigger */
-.footer-spine-wrap {
-  margin-top: 8px;
+/* Horizontal Wall-to-Wall Matrix "FAWAAD" Wordmark (Style #22) */
+.footer-matrix-band {
+  position: relative;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: clamp(26px, 4.2vh, 44px) 12px clamp(12px, 2.2vh, 22px);
+  overflow-x: clip;
+  border-top: 1px solid rgba(0, 255, 65, 0.1);
 }
 
 .fawaad-detonate-btn {
   position: relative;
+  z-index: 3;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 18px 28px;
+  gap: clamp(8px, 1.4vh, 14px);
+  padding: 8px 12px 4px;
+  max-width: 100%;
   border: none;
-  border-radius: 18px;
   background: transparent;
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .fawaad-detonate-btn:hover,
 .fawaad-detonate-btn:focus-visible {
   outline: none;
-  transform: translateY(-2px);
-}
-
-.fawaad-vertical-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.fawaad-letter {
-  display: block;
-  font-family: "Syne", var(--font-display);
-  font-size: clamp(2.35rem, 4.6vw, 3.35rem);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: 0.04em;
-  color: #f8fafc;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 2.2px rgba(52, 211, 153, 0.72);
-  text-shadow: 0 0 12px rgba(16, 185, 129, 0.45),
-    0 0 28px rgba(52, 211, 153, 0.24);
-  transition: color 0.24s ease, text-shadow 0.24s ease, transform 0.24s ease;
-}
-
-.fawaad-detonate-btn:hover .fawaad-letter,
-.fawaad-detonate-btn:focus-visible .fawaad-letter {
-  color: #ecfdf5;
-  -webkit-text-stroke: 2.5px #34d399;
-  text-shadow: 0 0 16px rgba(52, 211, 153, 0.85),
-    0 0 36px rgba(16, 185, 129, 0.55);
 }
 
 .fawaad-hover-tag {
-  padding: 4px 11px;
+  padding: 4px 12px;
   border-radius: 999px;
-  border: 1px solid rgba(52, 211, 153, 0.38);
-  background: rgba(6, 16, 12, 0.84);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
+  border: 1px solid rgba(0, 255, 65, 0.44);
+  background: rgba(4, 14, 8, 0.86);
+  font-family: "Share Tech Mono", var(--font-mono);
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.16em;
-  color: #34d399;
-  opacity: 0.68;
-  transform: translateY(3px);
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
+  color: #00ff41;
+  opacity: 0.72;
+  transform: translateY(2px);
+  box-shadow: 0 0 14px rgba(0, 255, 65, 0.22);
   transition: opacity 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease;
 }
 
@@ -5124,7 +5105,73 @@ body.detonate-locked {
 .fawaad-detonate-btn:focus-visible .fawaad-hover-tag {
   opacity: 1;
   transform: translateY(0);
-  box-shadow: 0 0 20px rgba(52, 211, 153, 0.38);
+  box-shadow: 0 0 24px rgba(0, 255, 65, 0.55);
+}
+
+.matrix-fawaad-22 {
+  display: inline-block;
+  font-family: "VT323", "Share Tech Mono", monospace;
+  font-size: clamp(5rem, 19vw, 19rem);
+  line-height: 0.85;
+  letter-spacing: 0.08em;
+  padding-left: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  background-image: radial-gradient(
+    circle,
+    #00ff41 1.45px,
+    rgba(0, 255, 65, 0.14) 1.55px
+  );
+  background-size: 4px 4px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(0, 255, 65, 0.55))
+    drop-shadow(0 0 42px rgba(0, 255, 65, 0.25));
+  transition: filter 0.25s ease, transform 0.2s ease;
+}
+
+.matrix-fawaad-22:hover,
+.fawaad-detonate-btn:hover .matrix-fawaad-22,
+.fawaad-detonate-btn:focus-visible .matrix-fawaad-22 {
+  filter: drop-shadow(0 0 26px rgba(0, 255, 65, 0.9))
+    drop-shadow(0 0 65px rgba(0, 255, 65, 0.45));
+  animation: matrixJitter 0.18s infinite linear;
+}
+
+.matrix-crt-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 255, 65, 0.06) 3px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+}
+
+@keyframes matrixJitter {
+  0% {
+    transform: translate(0, 0) skewX(0deg);
+  }
+  25% {
+    transform: translate(-2px, 1px) skewX(-1.5deg);
+  }
+  50% {
+    transform: translate(2px, -1px) skewX(1.5deg);
+  }
+  75% {
+    transform: translate(-1px, -1px) skewX(0.5deg);
+  }
+  100% {
+    transform: translate(0, 0) skewX(0deg);
+  }
 }
 
 /* Full-Screen Implode -> Charge Cube -> Matrix Explosion Overlay */
@@ -5178,30 +5225,30 @@ body.detonate-locked {
 .detonate-cube-face {
   position: absolute;
   inset: 0;
-  border: 1.5px solid #34d399;
+  border: 1.5px solid #00ff41;
   border-radius: 6px;
   background: radial-gradient(
     circle at center,
-    rgba(52, 211, 153, 0.45) 0%,
-    rgba(16, 185, 129, 0.2) 55%,
-    rgba(5, 14, 10, 0.88) 100%
+    rgba(0, 255, 65, 0.36) 0%,
+    rgba(0, 255, 65, 0.14) 55%,
+    rgba(4, 12, 7, 0.88) 100%
   );
-  box-shadow: inset 0 0 18px rgba(167, 243, 208, 0.42),
-    0 0 24px rgba(16, 185, 129, 0.55);
+  box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.45),
+    0 0 28px rgba(0, 255, 65, 0.6);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .detonate-cube.is-charging .detonate-cube-face {
-  border-color: #ecfdf5;
+  border-color: #ffffff;
   background: radial-gradient(
     circle at center,
-    rgba(236, 253, 245, 0.92) 0%,
-    rgba(52, 211, 153, 0.72) 55%,
-    rgba(16, 185, 129, 0.45) 100%
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(0, 255, 65, 0.78) 55%,
+    rgba(0, 255, 65, 0.45) 100%
   );
-  box-shadow: inset 0 0 28px #ecfdf5,
-    0 0 48px rgba(52, 211, 153, 0.95),
-    0 0 80px rgba(16, 185, 129, 0.8);
+  box-shadow: inset 0 0 30px #ffffff,
+    0 0 52px rgba(0, 255, 65, 0.95),
+    0 0 90px rgba(0, 255, 65, 0.82);
 }
 
 .detonate-cube-face.front {
