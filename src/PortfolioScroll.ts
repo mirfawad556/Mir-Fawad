@@ -102,6 +102,7 @@ export class PortfolioScrollController {
   private readonly participationDeck: ParticipationDeckController;
   private readonly portfolioMain: HTMLElement | null;
   private readonly siteHud: HTMLElement | null;
+  private readonly portraitSection: HTMLElement | null;
   private readonly bentoSection: HTMLElement | null;
   private readonly bentoArena: HTMLElement | null;
   private readonly bentoGrid: HTMLElement | null;
@@ -120,6 +121,7 @@ export class PortfolioScrollController {
   private sec04BookProxy = { open: 0 };
   private deckScrubTrigger: ScrollTrigger | null = null;
   private mobileCardObserver: IntersectionObserver | null = null;
+  private stopPortraitObserve: (() => void) | null = null;
   private stopSec02Observe: (() => void) | null = null;
   private triggers: ScrollTrigger[] = [];
   private shockwaveTimers: number[] = [];
@@ -130,6 +132,7 @@ export class PortfolioScrollController {
   constructor() {
     this.portfolioMain = document.getElementById("portfolio-main");
     this.siteHud = document.getElementById("site-hud");
+    this.portraitSection = document.getElementById("portrait-identity");
     this.bentoSection = document.getElementById("projects-bento");
     this.bentoArena = document.getElementById("bento-arena");
     this.bentoGrid = document.getElementById("bento-grid");
@@ -167,6 +170,14 @@ export class PortfolioScrollController {
         });
       }
     });
+
+    this.stopPortraitObserve = observeSectionVisibility(
+      this.portraitSection,
+      (visible) => {
+        this.portraitSection?.classList.toggle("is-sec-paused", !visible);
+      },
+      "100px 0px"
+    );
 
     this.stopSec02Observe = observeSectionVisibility(
       this.bentoSection,
@@ -663,6 +674,7 @@ export class PortfolioScrollController {
 
     this.applyStackedDeckPose();
     this.bentoRows.forEach((row) => row.classList.remove("is-mobile-card-visible"));
+    this.portraitSection?.classList.remove("is-portrait-visible");
   }
 
   public activatePortfolio(): void {
@@ -766,6 +778,19 @@ export class PortfolioScrollController {
       },
     });
     this.triggers.push(heroTrigger);
+
+    // 4b. Post-Hero Portrait Section GPU Reveal
+    const portraitTrigger = ScrollTrigger.create({
+      trigger: "#portrait-identity",
+      start: "top 90%",
+      onEnter: () => {
+        this.portraitSection?.classList.add("is-portrait-visible");
+      },
+      onLeaveBack: () => {
+        this.portraitSection?.classList.remove("is-portrait-visible");
+      },
+    });
+    this.triggers.push(portraitTrigger);
 
     // 5. Section 02 Heading Z-space word-by-word pixel crystallization trigger
     const secHeadingTrigger = ScrollTrigger.create({
@@ -993,6 +1018,8 @@ export class PortfolioScrollController {
       window.clearTimeout(this.resizeTimer);
     }
     this.clearShockwaves();
+    this.stopPortraitObserve?.();
+    this.stopPortraitObserve = null;
     this.stopSec02Observe?.();
     this.stopSec02Observe = null;
     this.mobileCardObserver?.disconnect();
