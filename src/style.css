@@ -671,21 +671,45 @@ body:not(.intro-locked) #scene-canvas {
     linear-gradient(to right, transparent 0%, #000 10%, #000 84%, transparent 99%),
     linear-gradient(to bottom, transparent 0%, #000 9%, #000 80%, transparent 98%);
   mask-composite: intersect;
+  will-change: clip-path;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.portrait-matrix-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 10%, #000 84%, transparent 99%),
+    linear-gradient(to bottom, transparent 0%, #000 9%, #000 80%, transparent 98%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 10%, #000 84%, transparent 99%),
+    linear-gradient(to bottom, transparent 0%, #000 9%, #000 80%, transparent 98%);
+  mask-composite: intersect;
 }
 
 .portrait-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
-  max-width: 610px;
+  gap: 15px;
+  max-width: 650px;
+}
+
+.portrait-override-tag {
+  color: #34d399;
+  font-weight: 600;
+  text-shadow: 0 0 12px rgba(52, 211, 153, 0.35);
 }
 
 .portrait-heading {
   font-family: "Syne", var(--font-display);
-  font-size: clamp(1.72rem, 2.9vw, 2.42rem);
+  font-size: clamp(1.56rem, 2.6vw, 2.24rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.12;
@@ -693,8 +717,8 @@ body:not(.intro-locked) #scene-canvas {
 }
 
 .portrait-lead {
-  font-size: clamp(0.92rem, 1.08vw, 1.02rem);
-  line-height: 1.64;
+  font-size: clamp(0.9rem, 1.04vw, 0.99rem);
+  line-height: 1.62;
   color: var(--text-secondary);
 }
 
@@ -702,28 +726,88 @@ body:not(.intro-locked) #scene-canvas {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 13px;
   margin-top: 6px;
 }
 
 .portrait-spec-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 13px 15px;
-  border-radius: 12px;
-  border: 1px solid rgba(167, 243, 208, 0.18);
-  background: rgba(10, 22, 17, 0.56);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.2),
-    0 12px 28px rgba(0, 0, 0, 0.42);
-  transition: border-color 0.25s ease, transform 0.25s ease;
+  gap: 9px;
+  padding: 14px 15px;
+  border-radius: 13px;
+  border: 1px solid var(--spec-border, rgba(167, 243, 208, 0.28));
+  background: var(--spec-bg, rgba(10, 22, 17, 0.58));
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  box-shadow: inset 0 1px 0 var(--spec-rim, rgba(255, 255, 255, 0.14)),
+    0 12px 26px rgba(0, 0, 0, 0.44),
+    0 0 18px var(--spec-glow, rgba(16, 185, 129, 0.1));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+  will-change: transform;
 }
 
 .portrait-spec-card:hover {
-  border-color: rgba(167, 243, 208, 0.38);
-  transform: translate3d(0, -2px, 0);
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--spec-border-hover, #34d399);
+  box-shadow: inset 0 1px 0 var(--spec-rim, rgba(255, 255, 255, 0.2)),
+    0 16px 32px rgba(0, 0, 0, 0.56),
+    0 0 26px var(--spec-glow-hover, rgba(16, 185, 129, 0.26));
+}
+
+.portrait-spec-card--emerald {
+  --spec-accent: #34d399;
+  --spec-bg: rgba(16, 185, 129, 0.08);
+  --spec-border: rgba(16, 185, 129, 0.45);
+  --spec-border-hover: rgba(52, 211, 153, 0.85);
+  --spec-rim: rgba(167, 243, 208, 0.28);
+  --spec-glow: rgba(16, 185, 129, 0.12);
+  --spec-glow-hover: rgba(16, 185, 129, 0.32);
+  --pill-bg: rgba(16, 185, 129, 0.14);
+  --pill-border: rgba(52, 211, 153, 0.34);
+  --pill-text: #ecfdf5;
+}
+
+.portrait-spec-card--cyan {
+  --spec-accent: #22d3ee;
+  --spec-bg: rgba(6, 182, 212, 0.08);
+  --spec-border: rgba(6, 182, 212, 0.45);
+  --spec-border-hover: rgba(34, 211, 238, 0.85);
+  --spec-rim: rgba(165, 243, 252, 0.28);
+  --spec-glow: rgba(6, 182, 212, 0.12);
+  --spec-glow-hover: rgba(6, 182, 212, 0.32);
+  --pill-bg: rgba(6, 182, 212, 0.14);
+  --pill-border: rgba(34, 211, 238, 0.34);
+  --pill-text: #ecfeff;
+}
+
+.portrait-spec-card--violet {
+  --spec-accent: #c084fc;
+  --spec-bg: rgba(168, 85, 247, 0.08);
+  --spec-border: rgba(168, 85, 247, 0.45);
+  --spec-border-hover: rgba(192, 132, 252, 0.85);
+  --spec-rim: rgba(233, 213, 255, 0.28);
+  --spec-glow: rgba(168, 85, 247, 0.12);
+  --spec-glow-hover: rgba(168, 85, 247, 0.32);
+  --pill-bg: rgba(168, 85, 247, 0.14);
+  --pill-border: rgba(192, 132, 252, 0.34);
+  --pill-text: #faf5ff;
+}
+
+.portrait-spec-card--amber {
+  --spec-accent: #fbbf24;
+  --spec-bg: rgba(245, 158, 11, 0.08);
+  --spec-border: rgba(245, 158, 11, 0.45);
+  --spec-border-hover: rgba(251, 191, 36, 0.85);
+  --spec-rim: rgba(254, 243, 199, 0.28);
+  --spec-glow: rgba(245, 158, 11, 0.12);
+  --spec-glow-hover: rgba(245, 158, 11, 0.32);
+  --pill-bg: rgba(245, 158, 11, 0.14);
+  --pill-border: rgba(251, 191, 36, 0.34);
+  --pill-text: #fffbeb;
 }
 
 .portrait-spec-label {
@@ -731,14 +815,27 @@ body:not(.intro-locked) #scene-canvas {
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: var(--mint-rim);
+  color: var(--spec-accent, var(--mint-rim));
 }
 
-.portrait-spec-value {
-  font-size: 0.84rem;
+.portrait-skill-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.portrait-skill-pills li {
+  padding: 3.5px 8.5px;
+  border-radius: 999px;
+  border: 1px solid var(--pill-border, rgba(167, 243, 208, 0.28));
+  background: var(--pill-bg, rgba(16, 185, 129, 0.12));
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 500;
-  line-height: 1.38;
-  color: rgba(248, 250, 252, 0.92);
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: var(--pill-text, #f8fafc);
 }
 
 .portrait-meta-row {
@@ -747,9 +844,10 @@ body:not(.intro-locked) #scene-canvas {
   gap: 9px;
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: rgba(167, 243, 208, 0.68);
+  font-size: 9.8px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(167, 243, 208, 0.78);
 }
 
 .portrait-pulse-dot {
@@ -1713,12 +1811,20 @@ body:not(.intro-locked) #scene-canvas {
   .replay-btn,
   .status-badge,
   .telemetry-box,
-  .portrait-spec-card,
   .project-dossier,
   .cert-orbit-hud,
   .cert-orbit-card,
   .cert-modal {
     background: rgba(8, 19, 14, 0.92);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
+  }
+
+  .portrait-spec-card {
+    background: linear-gradient(
+      160deg,
+      var(--spec-bg, rgba(16, 185, 129, 0.1)),
+      rgba(6, 11, 9, 0.94) 68%
+    );
     box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
   }
 
@@ -1744,26 +1850,32 @@ body:not(.intro-locked) #scene-canvas {
   }
 
   .portrait-heading {
-    font-size: 1.48rem;
+    font-size: 1.38rem;
   }
 
   .portrait-lead {
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     line-height: 1.54;
   }
 
   .portrait-specs {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 10px;
   }
 
   .portrait-spec-card {
-    padding: 11px 13px;
+    padding: 12px 14px;
+  }
+
+  .portrait-skill-pills li {
+    font-size: 9.2px;
+    padding: 3px 8px;
   }
 
   .portrait-meta-row {
     font-size: 8.5px;
     letter-spacing: 0.1em;
+    align-items: flex-start;
   }
 
   .glass-btn {

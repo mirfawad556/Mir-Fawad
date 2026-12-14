@@ -5,6 +5,7 @@ import { mountCardSchematics } from "./CardSchematics";
 import { ProjectDossierController } from "./ProjectDossiers";
 import { CredentialsVaultController } from "./CredentialsVault";
 import { ParticipationDeckController } from "./ParticipationDeck";
+import { PortraitMatrixReveal } from "./PortraitMatrixReveal";
 import {
   CardDeckPixelAssembler,
   HeroPixelAssembler,
@@ -100,6 +101,7 @@ export class PortfolioScrollController {
   private readonly dossierController: ProjectDossierController;
   private readonly credentialsVault: CredentialsVaultController;
   private readonly participationDeck: ParticipationDeckController;
+  private readonly portraitReveal: PortraitMatrixReveal;
   private readonly portfolioMain: HTMLElement | null;
   private readonly siteHud: HTMLElement | null;
   private readonly portraitSection: HTMLElement | null;
@@ -162,6 +164,7 @@ export class PortfolioScrollController {
     this.dossierController = new ProjectDossierController(this.bentoGrid);
     this.credentialsVault = new CredentialsVaultController();
     this.participationDeck = new ParticipationDeckController();
+    this.portraitReveal = new PortraitMatrixReveal();
     this.dossierController.setOnStateChange(() => {
       if (isMobileViewport() && this.isPortfolioActive) {
         window.requestAnimationFrame(() => {
@@ -649,6 +652,7 @@ export class PortfolioScrollController {
     this.credentialsVault.setScrollTransform(-480, 0.65, 0, -90);
     this.sec04BookProxy = { open: 0 };
     this.participationDeck.setCoverScrollProgress(0);
+    this.portraitReveal.setScrollProgress(0);
 
     const containers = this.getEruptionContainers();
     gsap.set(containers, {
@@ -779,10 +783,10 @@ export class PortfolioScrollController {
     });
     this.triggers.push(heroTrigger);
 
-    // 4b. Post-Hero Portrait Section GPU Reveal
+    // 4b. Post-Hero Portrait Section GPU Reveal + Scroll-Scrubbed Pixel Matrix Scan
     const portraitTrigger = ScrollTrigger.create({
       trigger: "#portrait-identity",
-      start: "top 90%",
+      start: "top 94%",
       onEnter: () => {
         this.portraitSection?.classList.add("is-portrait-visible");
       },
@@ -791,6 +795,17 @@ export class PortfolioScrollController {
       },
     });
     this.triggers.push(portraitTrigger);
+
+    const portraitMatrixTrigger = ScrollTrigger.create({
+      trigger: ".portrait-media",
+      start: "top 88%",
+      end: "bottom 62%",
+      scrub: true,
+      onUpdate: (self) => {
+        this.portraitReveal.setScrollProgress(self.progress);
+      },
+    });
+    this.triggers.push(portraitMatrixTrigger);
 
     // 5. Section 02 Heading Z-space word-by-word pixel crystallization trigger
     const secHeadingTrigger = ScrollTrigger.create({
@@ -1032,6 +1047,7 @@ export class PortfolioScrollController {
     this.dossierController.dispose();
     this.credentialsVault.dispose();
     this.participationDeck.dispose();
+    this.portraitReveal.dispose();
     this.cleanupTriggers();
     this.lenis.destroy();
   }

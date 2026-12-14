@@ -6,7 +6,7 @@ Whenever files in this portfolio repository are edited:
    - Run `npx.cmd tsc --noEmit` and `npm.cmd run build` (on Windows PowerShell) and confirm zero errors before staging or committing.
 
 2. **Stage Only Intentional Portfolio Files**:
-   - Explicitly stage edited/created portfolio source, style, config, or asset files (`src/`, `public/`, `index.html`, `package*.json`, `.github/`, `.githooks/`, `SECURITY.md`, `AGENTS.md`).
+   - Explicitly stage edited/created portfolio source, style, config, or asset files (`src/`, `public/`, `index.html`, `package*.json`, `wrangler.jsonc`, `.github/`, `.githooks/`, `SECURITY.md`, `AGENTS.md`).
    - **Never** run `git add -A` or `git add .` blindly, and never stage secrets (`.env`, keys, tokens) or unrelated local workspace files (such as `.vscode/`, `my_pakage_project/`, `my_script.py`).
 
 3. **Keep Security Checks Enforced**:
