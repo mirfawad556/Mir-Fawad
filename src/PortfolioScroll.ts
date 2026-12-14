@@ -798,8 +798,8 @@ export class PortfolioScrollController {
 
     const portraitMatrixTrigger = ScrollTrigger.create({
       trigger: ".portrait-media",
-      start: "top 88%",
-      end: "bottom 78%",
+      start: "top 90%",
+      end: "bottom 98%",
       scrub: true,
       onUpdate: (self) => {
         this.portraitReveal.setScrollProgress(self.progress);
