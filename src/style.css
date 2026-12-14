@@ -103,6 +103,57 @@ body:not(.intro-locked) #scene-canvas {
   pointer-events: none;
 }
 
+.welcome-micro {
+  position: absolute;
+  top: calc(50% - clamp(96px, 15.5vh, 138px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 440px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.24);
+  background: rgba(5, 11, 8, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.14);
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.05vw, 12.5px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: rgba(236, 253, 245, 0.9);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.welcome-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.92), 0 0 3px #a7f3d0;
+  animation: pulse-pixel 1.5s ease-in-out infinite;
+}
+
+.welcome-text {
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.28);
+}
+
+.welcome-caret {
+  color: #34d399;
+  font-weight: 700;
+  animation: welcome-caret-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes welcome-caret-blink {
+  to {
+    opacity: 0;
+  }
+}
+
 .intro-hint {
   pointer-events: auto;
   cursor: pointer;
@@ -2933,7 +2984,7 @@ body:not(.intro-locked) #scene-canvas {
 .events-section {
   position: relative;
   z-index: 2;
-  padding: clamp(56px, 7vh, 92px) 0 clamp(104px, 12vh, 156px);
+  padding: clamp(56px, 7vh, 92px) 0 clamp(60px, 8vh, 96px);
   overflow-x: clip;
 }
 
@@ -4708,5 +4759,495 @@ body:not(.intro-locked) #scene-canvas {
   .tw-book-hint {
     font-size: 8.2px;
     letter-spacing: 0.08em;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Closing Footer: 6 Multi-Color Social Cards, Quote & FAWAAD Detonation      */
+/* -------------------------------------------------------------------------- */
+
+html.detonate-locked,
+body.detonate-locked {
+  overflow: hidden;
+  touch-action: none;
+}
+
+.site-footer {
+  position: relative;
+  z-index: 2;
+  padding: clamp(44px, 6vh, 72px) 0 clamp(64px, 9vh, 108px);
+  border-top: 1px solid rgba(167, 243, 208, 0.12);
+  background: linear-gradient(
+    to bottom,
+    rgba(5, 8, 7, 0) 0%,
+    rgba(6, 13, 10, 0.55) 100%
+  );
+}
+
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(28px, 4.2vh, 44px);
+}
+
+.footer-header {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.footer-links-grid {
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.footer-link-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  text-decoration: none;
+  color: #f8fafc;
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.26s ease,
+    box-shadow 0.26s ease;
+  will-change: transform;
+}
+
+.footer-link-card:hover,
+.footer-link-card:focus-visible {
+  outline: none;
+  transform: translate3d(0, -4px, 0);
+}
+
+.footer-link-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.footer-platform-badge {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--card-badge-border, rgba(255, 255, 255, 0.2));
+  background: var(--card-badge-bg, rgba(255, 255, 255, 0.06));
+  color: var(--card-icon-color, #ffffff);
+}
+
+.footer-platform-svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+.footer-link-name {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #f8fafc;
+}
+
+.footer-link-arrow {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--card-accent, #a7f3d0);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.24s ease;
+}
+
+.footer-link-card:hover .footer-link-arrow,
+.footer-link-card:focus-visible .footer-link-arrow {
+  transform: translate3d(4px, -4px, 0);
+}
+
+/* 1. LinkedIn — Deep Electric Blue (#0A66C2) */
+.footer-link-card--linkedin {
+  --card-accent: #60a5fa;
+  --card-icon-color: #3898ff;
+  --card-badge-bg: rgba(10, 102, 194, 0.16);
+  --card-badge-border: rgba(10, 102, 194, 0.42);
+  border: 1px solid rgba(10, 102, 194, 0.56);
+  background: rgba(10, 102, 194, 0.12);
+  box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.22),
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(10, 102, 194, 0.2);
+}
+.footer-link-card--linkedin:hover,
+.footer-link-card--linkedin:focus-visible {
+  border-color: #3b82f6;
+  box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.36),
+    0 18px 36px rgba(0, 0, 0, 0.58),
+    0 0 30px rgba(10, 102, 194, 0.48);
+}
+
+/* 2. GitHub — Cyber Violet & Crisp White (#8B5CF6 / #FFFFFF) */
+.footer-link-card--github {
+  --card-accent: #ffffff;
+  --card-icon-color: #ffffff;
+  --card-badge-bg: rgba(139, 92, 246, 0.18);
+  --card-badge-border: rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(139, 92, 246, 0.58);
+  background: rgba(139, 92, 246, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(139, 92, 246, 0.22);
+}
+.footer-link-card--github:hover,
+.footer-link-card--github:focus-visible {
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 18px 36px rgba(0, 0, 0, 0.58),
+    0 0 30px rgba(139, 92, 246, 0.46),
+    0 0 14px rgba(255, 255, 255, 0.2);
+}
+
+/* 3. Instagram — Vibrant Magenta-to-Orange Gradient (#E1306C -> #F77737) */
+.footer-link-card--instagram {
+  --card-accent: #fb7185;
+  --card-badge-bg: linear-gradient(135deg, rgba(225, 48, 108, 0.18), rgba(247, 119, 55, 0.16));
+  --card-badge-border: rgba(247, 119, 55, 0.42);
+  border: 1.25px solid transparent;
+  background-image:
+    linear-gradient(135deg, rgba(225, 48, 108, 0.14), rgba(247, 119, 55, 0.12)),
+    linear-gradient(135deg, rgba(13, 10, 14, 0.9), rgba(13, 10, 14, 0.9)),
+    linear-gradient(135deg, rgba(225, 48, 108, 0.72), rgba(247, 119, 55, 0.72));
+  background-origin: border-box;
+  background-clip: padding-box, padding-box, border-box;
+  box-shadow: inset 0 1px 0 rgba(253, 164, 175, 0.24),
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(225, 48, 108, 0.22);
+}
+.footer-link-card--instagram:hover,
+.footer-link-card--instagram:focus-visible {
+  background-image:
+    linear-gradient(135deg, rgba(225, 48, 108, 0.2), rgba(247, 119, 55, 0.18)),
+    linear-gradient(135deg, rgba(13, 10, 14, 0.92), rgba(13, 10, 14, 0.92)),
+    linear-gradient(135deg, #e1306c, #f77737);
+  box-shadow: inset 0 1px 0 rgba(253, 186, 116, 0.34),
+    0 18px 36px rgba(0, 0, 0, 0.58),
+    0 0 30px rgba(225, 48, 108, 0.42),
+    0 0 22px rgba(247, 119, 55, 0.3);
+}
+
+/* 4. WhatsApp — Neon Emerald Green (#25D366) */
+.footer-link-card--whatsapp {
+  --card-accent: #4ade80;
+  --card-icon-color: #25d366;
+  --card-badge-bg: rgba(37, 211, 102, 0.15);
+  --card-badge-border: rgba(37, 211, 102, 0.42);
+  border: 1px solid rgba(37, 211, 102, 0.56);
+  background: rgba(37, 211, 102, 0.11);
+  box-shadow: inset 0 1px 0 rgba(134, 239, 172, 0.24),
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(37, 211, 102, 0.2);
+}
+.footer-link-card--whatsapp:hover,
+.footer-link-card--whatsapp:focus-visible {
+  border-color: #25d366;
+  box-shadow: inset 0 1px 0 rgba(134, 239, 172, 0.4),
+    0 18px 36px rgba(0, 0, 0, 0.58),
+    0 0 30px rgba(37, 211, 102, 0.46);
+}
+
+/* 5. Phone — Electric Cyan (#06B6D4) */
+.footer-link-card--phone {
+  --card-accent: #22d3ee;
+  --card-icon-color: #06b6d4;
+  --card-badge-bg: rgba(6, 182, 212, 0.15);
+  --card-badge-border: rgba(6, 182, 212, 0.42);
+  border: 1px solid rgba(6, 182, 212, 0.56);
+  background: rgba(6, 182, 212, 0.11);
+  box-shadow: inset 0 1px 0 rgba(165, 243, 252, 0.24),
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(6, 182, 212, 0.2);
+}
+.footer-link-card--phone:hover,
+.footer-link-card--phone:focus-visible {
+  border-color: #22d3ee;
+  box-shadow: inset 0 1px 0 rgba(165, 243, 252, 0.4),
+    0 18px 36px rgba(0, 0, 0, 0.58),
+    0 0 30px rgba(6, 182, 212, 0.46);
+}
+
+/* 6. Email — Crimson Coral (#EF4444) */
+.footer-link-card--email {
+  --card-accent: #f87171;
+  --card-icon-color: #ef4444;
+  --card-badge-bg: rgba(239, 68, 68, 0.15);
+  --card-badge-border: rgba(239, 68, 68, 0.42);
+  border: 1px solid rgba(239, 68, 68, 0.56);
+  background: rgba(239, 68, 68, 0.11);
+  box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.24),
+    0 12px 28px rgba(0, 0, 0, 0.44),
+    0 0 18px rgba(239, 68, 68, 0.2);
+}
+.footer-link-card--email:hover,
+.footer-link-card--email:focus-visible {
+  border-color: #ef4444;
+  box-shadow: inset 0 1px 0 rgba(252, 165, 165, 0.4),
+    0 18px 36px rgba(0, 0, 0, 0.58),
+    0 0 30px rgba(239, 68, 68, 0.46);
+}
+
+.footer-link-toast {
+  min-height: 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #a7f3d0;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  text-align: center;
+}
+
+.footer-link-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.footer-closing-quote {
+  max-width: 780px;
+  text-align: center;
+  font-family: "Syne", var(--font-display);
+  font-size: clamp(1.12rem, 1.9vw, 1.46rem);
+  font-weight: 700;
+  line-height: 1.44;
+  letter-spacing: -0.02em;
+  background: linear-gradient(
+    135deg,
+    #f8fafc 0%,
+    #d1fae5 38%,
+    #34d399 74%,
+    #a7f3d0 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.16));
+}
+
+/* Vertically Stacked "FAWAAD" Spine Trigger */
+.footer-spine-wrap {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.fawaad-detonate-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 28px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fawaad-detonate-btn:hover,
+.fawaad-detonate-btn:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.fawaad-vertical-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.fawaad-letter {
+  display: block;
+  font-family: "Syne", var(--font-display);
+  font-size: clamp(2.35rem, 4.6vw, 3.35rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px rgba(52, 211, 153, 0.72);
+  text-shadow: 0 0 12px rgba(16, 185, 129, 0.45),
+    0 0 28px rgba(52, 211, 153, 0.24);
+  transition: color 0.24s ease, text-shadow 0.24s ease, transform 0.24s ease;
+}
+
+.fawaad-detonate-btn:hover .fawaad-letter,
+.fawaad-detonate-btn:focus-visible .fawaad-letter {
+  color: #ecfdf5;
+  -webkit-text-stroke: 2.5px #34d399;
+  text-shadow: 0 0 16px rgba(52, 211, 153, 0.85),
+    0 0 36px rgba(16, 185, 129, 0.55);
+}
+
+.fawaad-hover-tag {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  background: rgba(6, 16, 12, 0.84);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #34d399;
+  opacity: 0.68;
+  transform: translateY(3px);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.18);
+  transition: opacity 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.fawaad-detonate-btn:hover .fawaad-hover-tag,
+.fawaad-detonate-btn:focus-visible .fawaad-hover-tag {
+  opacity: 1;
+  transform: translateY(0);
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.38);
+}
+
+/* Full-Screen Implode -> Charge Cube -> Matrix Explosion Overlay */
+.detonate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detonate-overlay.is-active {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+}
+
+.detonate-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.detonate-cube-stage {
+  position: relative;
+  z-index: 1;
+  width: 76px;
+  height: 76px;
+  perspective: 900px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detonate-cube {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.detonate-cube-face {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #34d399;
+  border-radius: 6px;
+  background: radial-gradient(
+    circle at center,
+    rgba(52, 211, 153, 0.45) 0%,
+    rgba(16, 185, 129, 0.2) 55%,
+    rgba(5, 14, 10, 0.88) 100%
+  );
+  box-shadow: inset 0 0 18px rgba(167, 243, 208, 0.42),
+    0 0 24px rgba(16, 185, 129, 0.55);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.detonate-cube.is-charging .detonate-cube-face {
+  border-color: #ecfdf5;
+  background: radial-gradient(
+    circle at center,
+    rgba(236, 253, 245, 0.92) 0%,
+    rgba(52, 211, 153, 0.72) 55%,
+    rgba(16, 185, 129, 0.45) 100%
+  );
+  box-shadow: inset 0 0 28px #ecfdf5,
+    0 0 48px rgba(52, 211, 153, 0.95),
+    0 0 80px rgba(16, 185, 129, 0.8);
+}
+
+.detonate-cube-face.front {
+  transform: translateZ(38px);
+}
+.detonate-cube-face.back {
+  transform: rotateY(180deg) translateZ(38px);
+}
+.detonate-cube-face.right {
+  transform: rotateY(90deg) translateZ(38px);
+}
+.detonate-cube-face.left {
+  transform: rotateY(-90deg) translateZ(38px);
+}
+.detonate-cube-face.top {
+  transform: rotateX(90deg) translateZ(38px);
+}
+.detonate-cube-face.bottom {
+  transform: rotateX(-90deg) translateZ(38px);
+}
+
+@media (max-width: 959px) {
+  .footer-links-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .welcome-micro {
+    top: calc(50% - clamp(70px, 12.5vh, 104px));
+    padding: 4px 10px;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .footer-link-card {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+}
+
+@media (max-width: 559px) {
+  .footer-links-grid {
+    grid-template-columns: 1fr;
+    max-width: 350px;
   }
 }

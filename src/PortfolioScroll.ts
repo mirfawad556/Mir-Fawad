@@ -969,6 +969,14 @@ export class PortfolioScrollController {
     ScrollTrigger.refresh();
   }
 
+  public freezeForDetonate(): void {
+    this.isPortfolioActive = false;
+    this.dossierController.setActiveCardId(null);
+    this.credentialsVault.closeModal();
+    this.participationDeck.closeLightbox();
+    this.lenis.stop();
+  }
+
   public lockForIntro(): void {
     this.isPortfolioActive = false;
     this.lenis.scrollTo(0, { immediate: true });

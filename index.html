@@ -21,6 +21,12 @@
 
     <!-- Minimal Intro Hint (fades out as pixels dissolve) -->
     <div id="intro-hud" class="hud-layer" aria-live="polite">
+      <div id="welcome-micro" class="welcome-micro">
+        <span class="welcome-dot" aria-hidden="true"></span>
+        <span id="welcome-scramble-text" class="welcome-text">Welcome to Mir Fawaad&#39;s website.</span>
+        <span class="welcome-caret" aria-hidden="true">_</span>
+      </div>
+
       <button id="enter-pill" class="intro-hint" type="button">
         <span class="hint-dot"></span>
         <span class="hint-text">SCROLL OR CLICK TO ENTER</span>
@@ -429,10 +435,30 @@
           <div class="events-book-shell" id="events-book-mount"></div>
         </div>
       </section>
+
+      <!-- Closing Footer: 6 Multi-Color Social Cards, Quote & Detonate Easter Egg -->
+      <footer id="site-footer" class="site-footer" aria-label="Footer contact links and closing signature">
+        <div id="site-footer-mount" class="container footer-inner"></div>
+      </footer>
     </main>
 
     <div id="cert-modal-root"></div>
     <div id="event-lightbox-root"></div>
+
+    <!-- Full-Screen Matrix Cube Detonation Overlay -->
+    <div id="detonate-overlay" class="detonate-overlay" aria-hidden="true">
+      <canvas id="detonate-canvas" class="detonate-canvas"></canvas>
+      <div class="detonate-cube-stage" id="detonate-cube-stage">
+        <div class="detonate-cube" id="detonate-cube">
+          <span class="detonate-cube-face front"></span>
+          <span class="detonate-cube-face back"></span>
+          <span class="detonate-cube-face left"></span>
+          <span class="detonate-cube-face right"></span>
+          <span class="detonate-cube-face top"></span>
+          <span class="detonate-cube-face bottom"></span>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

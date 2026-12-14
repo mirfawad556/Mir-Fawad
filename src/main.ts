@@ -5,6 +5,8 @@ import { PixelTitle3D } from "./PixelTitle3D";
 import { SiteBuilder3D } from "./SiteBuilder3D";
 import { NeuralCore3D } from "./NeuralCore3D";
 import { PortfolioScrollController } from "./PortfolioScroll";
+import { WelcomeScrambleController } from "./WelcomeScramble";
+import { FooterController } from "./FooterController";
 import { getTargetPixelRatio, observeSectionVisibility } from "./viewportPerf";
 
 type ScenePhase = "ASSEMBLING" | "HERO" | "DISSOLVING" | "PORTFOLIO";
@@ -50,6 +52,7 @@ function main(): void {
   const siteBuilder = new SiteBuilder3D();
   const neuralCore = new NeuralCore3D();
   const scrollCtrl = new PortfolioScrollController();
+  const welcomeScramble = new WelcomeScrambleController();
 
   const computeBaseCameraZ = (): number => {
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -124,12 +127,17 @@ function main(): void {
       portfolioRevealed = false;
       scrollCtrl.lockForIntro();
       introHud?.classList.remove("is-hidden");
+      if (next === "ASSEMBLING") {
+        welcomeScramble.play();
+      }
     } else if (next === "DISSOLVING") {
       portfolioRevealed = false;
       introHud?.classList.add("is-hidden");
+      welcomeScramble.stop();
       canvas.style.cursor = "default";
     } else if (next === "PORTFOLIO") {
       introHud?.classList.add("is-hidden");
+      welcomeScramble.stop();
       canvas.style.cursor = "default";
       if (!portfolioRevealed) {
         portfolioRevealed = true;
@@ -148,6 +156,15 @@ function main(): void {
     pixelTitle.resetHoverAndMagic();
     setPhase("ASSEMBLING");
   };
+
+  const footerCtrl = new FooterController({
+    onPrepareDetonate: () => {
+      scrollCtrl.freezeForDetonate();
+    },
+    onReplayIntro: replayIntro,
+  });
+
+  welcomeScramble.play();
 
   const updatePointerFromClient = (clientX: number, clientY: number): void => {
     const nx = (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
@@ -197,7 +214,7 @@ function main(): void {
   };
 
   const handleKeyDown = (e: KeyboardEvent): void => {
-    if (e.key.toLowerCase() === "r") {
+    if (e.key.toLowerCase() === "r" && !footerCtrl.isDetonationActive()) {
       replayIntro();
     }
   };
