@@ -6,12 +6,12 @@ import { getTargetPixelRatio, isMobileViewport } from "./viewportPerf";
  * Paste your real profile and contact URLs below (`https://...`, `tel:...`, `mailto:...`).
  */
 export const SOCIAL_LINKS = {
-  linkedin: "YOUR_LINKEDIN_URL",
-  github: "YOUR_GITHUB_URL",
-  instagram: "YOUR_INSTAGRAM_URL",
-  whatsapp: "YOUR_WHATSAPP_URL",
-  phone: "YOUR_PHONE_URL",
-  email: "YOUR_EMAIL_URL",
+  linkedin: "https://www.linkedin.com/in/mir-fawad-472541432/",
+  github: "https://github.com/mirfawad556",
+  instagram: "https://www.instagram.com/mir._.fawad/",
+  whatsapp: "https://wa.me/916006624246",
+  phone: "tel:+916006624246",
+  email: "mailto:mirfawad556@gmail.com",
 } as const;
 
 type SocialKey = keyof typeof SOCIAL_LINKS;
