@@ -1,4 +1,4 @@
-const TARGET_WELCOME_TEXT = "Welcome to Mir Fawaad's website.";
+const TARGET_WELCOME_TEXT = "Welcome to Mir Fawad's website.";
 const SCRAMBLE_GLYPHS = "!<>-_\\/[]{}—=+*^?#01$%&@";
 
 /**

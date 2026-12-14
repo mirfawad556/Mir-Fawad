@@ -95,7 +95,7 @@ export interface FooterControllerHooks {
 
 /**
  * Manages the 6 multi-color social/contact link boxes, closing quote, full-width
- * horizontal Matrix dot-matrix "FAWAAD" signature, and the full-screen 3D implode ->
+ * horizontal Matrix dot-matrix "FAWAD" signature, and the full-screen 3D implode ->
  * charge -> Matrix pixel & digital rain explosion -> return-to-hero Easter egg.
  */
 export class FooterController {
@@ -174,7 +174,7 @@ export class FooterController {
         <div id="footer-link-toast" class="footer-link-toast" role="status" aria-live="polite"></div>
 
         <p class="footer-closing-quote">
-          &ldquo;You just scrolled through the blueprint. Thanks for stepping into Mir Fawaad&rsquo;s universe &mdash; stay obsessed, build the impossible.&rdquo;
+          &ldquo;You just scrolled through the blueprint. Thanks for stepping into Mir Fawad&rsquo;s universe &mdash; stay obsessed, build the impossible.&rdquo;
         </p>
       </div>
 
@@ -184,10 +184,10 @@ export class FooterController {
           id="fawaad-detonate-btn"
           class="fawaad-detonate-btn"
           type="button"
-          aria-label="FAWAAD — Click to detonate and return to hero"
+          aria-label="FAWAD — Click to detonate and return to hero"
         >
           <span class="fawaad-hover-tag">[ CLICK TO DETONATE ]</span>
-          <span class="matrix-fawaad-22" aria-hidden="true">FAWAAD</span>
+          <span class="matrix-fawaad-22" aria-hidden="true">FAWAD</span>
         </button>
       </div>
     `;
