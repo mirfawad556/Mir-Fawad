@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml, sanitizeExternalUrl } from "./security";
-import { isMobileViewport, observeSectionVisibility } from "./viewportPerf";
+import { observeSectionVisibility } from "./viewportPerf";
 
 export interface CredentialSpec {
   id: string;
@@ -524,29 +524,32 @@ export class CredentialsVaultController {
       }
 
       const hoverScale = facing > 0 && card.classList.contains("is-hovered") ? 1.05 : 1;
-      card.style.transform = `translate(-50%, -50%) rotateY(${baseAngle}deg) translateZ(${this.orbitRadius.toFixed(
+      const depthScale = facing >= 0.08 ? 1 : 1 - clamp((0.08 - facing) / 0.34, 0, 1) * 0.06;
+      const finalScale = hoverScale * depthScale;
+      const nextTransform = `translate(-50%, -50%) rotateY(${baseAngle}deg) translateZ(${this.orbitRadius.toFixed(
         2
-      )}px) rotateZ(0deg) scale(${hoverScale})`;
-
-      if (facing >= 0.08) {
-        card.style.opacity = "1";
-        card.style.filter = "";
-        card.style.pointerEvents = "auto";
-      } else {
-        const backT = clamp((0.08 - facing) / 0.34, 0, 1);
-        const opacity = 1 - backT * 0.78; // Smoothly fades to 0.22
-        card.style.opacity = opacity.toFixed(3);
-        if (isMobileViewport()) {
-          // GPU-only opacity/transform on phones: never animate expensive filter: blur()
-          card.style.filter = "";
-        } else {
-          const blurPx = backT * 2; // Smoothly softens to blur(2px)
-          card.style.filter = `blur(${blurPx.toFixed(2)}px)`;
-        }
-        card.style.pointerEvents = facing < 0 ? "none" : "auto";
+      )}px) rotateZ(0deg) scale(${finalScale.toFixed(3)})`;
+      if (card.style.transform !== nextTransform) {
+        card.style.transform = nextTransform;
       }
 
-      card.style.zIndex = String(Math.round((facing + 1) * 50) + 10);
+      const nextOpacity =
+        facing >= 0.08
+          ? "1"
+          : (1 - clamp((0.08 - facing) / 0.34, 0, 1) * 0.76).toFixed(3);
+      if (card.style.opacity !== nextOpacity) {
+        card.style.opacity = nextOpacity;
+      }
+
+      const nextPointerEvents = facing < 0 ? "none" : "auto";
+      if (card.style.pointerEvents !== nextPointerEvents) {
+        card.style.pointerEvents = nextPointerEvents;
+      }
+
+      const nextZ = String(Math.round((facing + 1) * 50) + 10);
+      if (card.style.zIndex !== nextZ) {
+        card.style.zIndex = nextZ;
+      }
     });
 
     if (bestIndex !== this.currentFrontIndex) {

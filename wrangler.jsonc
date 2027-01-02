@@ -1,14 +1,26 @@
 {
   "name": "mir-fawad",
-  "compatibility_date": "2026-12-14",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2027-01-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
   },
   "observability": {
     "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 1
     }
   }
 }

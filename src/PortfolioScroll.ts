@@ -191,8 +191,9 @@ export class PortfolioScrollController {
     );
 
     this.lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.095,
       smoothWheel: true,
+      wheelMultiplier: 1.0,
     });
 
     this.lenis.stop();
@@ -212,22 +213,36 @@ export class PortfolioScrollController {
     const grid = this.bentoGrid;
     if (!grid) return;
 
+    let pendingPointerX = 0;
+    let pendingPointerY = 0;
+    let pointerRafId = 0;
+
     grid.addEventListener(
       "pointermove",
       (e: PointerEvent) => {
         if (e.pointerType === "touch" || isMobileViewport()) return;
-        for (const card of this.bentoCards) {
-          const rect = card.getBoundingClientRect();
-          const x = e.clientX - rect.left;
-          const y = e.clientY - rect.top;
-          card.style.setProperty("--mouse-x", `${x}px`);
-          card.style.setProperty("--mouse-y", `${y}px`);
-        }
+        pendingPointerX = e.clientX;
+        pendingPointerY = e.clientY;
+        if (pointerRafId) return;
+        pointerRafId = requestAnimationFrame(() => {
+          pointerRafId = 0;
+          const rects = this.bentoCards.map((card) => card.getBoundingClientRect());
+          for (let i = 0; i < this.bentoCards.length; i++) {
+            const card = this.bentoCards[i];
+            const rect = rects[i];
+            card.style.setProperty("--mouse-x", `${(pendingPointerX - rect.left).toFixed(1)}px`);
+            card.style.setProperty("--mouse-y", `${(pendingPointerY - rect.top).toFixed(1)}px`);
+          }
+        });
       },
       { passive: true }
     );
 
     grid.addEventListener("pointerleave", () => {
+      if (pointerRafId) {
+        cancelAnimationFrame(pointerRafId);
+        pointerRafId = 0;
+      }
       for (const card of this.bentoCards) {
         card.style.setProperty("--mouse-x", "-999px");
         card.style.setProperty("--mouse-y", "-999px");
@@ -353,7 +368,7 @@ export class PortfolioScrollController {
         if (slotEl) {
           slotEl.style.height = "";
         }
-        gsap.set(card, { clearProps: "transform,width,height,rotation,scale,filter,zIndex" });
+        gsap.set(card, { clearProps: "transform,width,height,rotation,scale,zIndex" });
         card.classList.add("is-blueprint-live");
 
         const coverMeta = card.querySelector<HTMLElement>(".bento-cover-meta");
@@ -393,7 +408,6 @@ export class PortfolioScrollController {
         height: deckHeight,
         rotation: FAN_ANGLES[i],
         scale: 1,
-        filter: "blur(0px)",
         force3D: true,
         zIndex: 20 + (this.bentoCards.length - i),
       });
@@ -569,12 +583,11 @@ export class PortfolioScrollController {
         );
       }
 
-      // Light brief motion blur (max blur(4px) + scale(0.92)) clearing completely by 55% of travel
+      // Pure GPU scale recoil & snap (avoids expensive per-frame CSS filter: blur rasterization)
       tl.to(
         card,
         {
-          scale: 0.92,
-          filter: "blur(4px)",
+          scale: 0.94,
           force3D: true,
           duration: duration * 0.18,
           ease: "power2.out",
@@ -584,7 +597,6 @@ export class PortfolioScrollController {
         card,
         {
           scale: 1,
-          filter: "blur(0px)",
           force3D: true,
           duration: duration * 0.37,
           ease: smoothDecelEase,
@@ -600,7 +612,7 @@ export class PortfolioScrollController {
       start: "top 64%",
       end: "bottom 92%",
       animation: tl,
-      scrub: 0.35,
+      scrub: 0.25,
       onLeaveBack: () => {
         this.dossierController.setActiveCardId(null);
         for (let i = 0; i < this.cardAssembled.length; i++) {

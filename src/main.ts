@@ -7,6 +7,7 @@ import { NeuralCore3D } from "./NeuralCore3D";
 import { PortfolioScrollController } from "./PortfolioScroll";
 import { WelcomeScrambleController } from "./WelcomeScramble";
 import { FooterController } from "./FooterController";
+import { RagCubeController } from "./rag/RagCubeController";
 import { getTargetPixelRatio, observeSectionVisibility } from "./viewportPerf";
 
 type ScenePhase = "ASSEMBLING" | "HERO" | "DISSOLVING" | "PORTFOLIO";
@@ -42,7 +43,7 @@ function main(): void {
 
   const camera = new THREE.PerspectiveCamera(
     44,
-    window.innerWidth / window.innerHeight,
+    window.innerWidth / Math.max(1, window.innerHeight),
     0.1,
     60
   );
@@ -53,6 +54,7 @@ function main(): void {
   const neuralCore = new NeuralCore3D();
   const scrollCtrl = new PortfolioScrollController();
   const welcomeScramble = new WelcomeScrambleController();
+  const ragCube = new RagCubeController();
 
   const computeBaseCameraZ = (): number => {
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -70,6 +72,32 @@ function main(): void {
   scene.add(pixelTitle.group);
   scene.add(siteBuilder.group);
   scene.add(neuralCore.group);
+
+  // Cached hero neural slot geometry in document space (zero per-frame getBoundingClientRect reflows)
+  let cachedSlotDocX = window.innerWidth * 0.72;
+  let cachedSlotDocY = window.innerHeight * 0.5;
+  let cachedSlotWidth = 340;
+
+  const measureHeroSlot = (): void => {
+    if (!neuralSlot) {
+      cachedSlotDocX = window.innerWidth * 0.72;
+      cachedSlotDocY = window.innerHeight * 0.5;
+      cachedSlotWidth = 340;
+      return;
+    }
+    const rect = neuralSlot.getBoundingClientRect();
+    cachedSlotDocX = rect.left + rect.width * 0.5;
+    cachedSlotDocY = rect.top + window.scrollY + rect.height * 0.5;
+    cachedSlotWidth = Math.max(180, rect.width || 340);
+  };
+
+  measureHeroSlot();
+
+  let slotResizeObserver: ResizeObserver | null = null;
+  if (typeof ResizeObserver !== "undefined" && neuralSlot) {
+    slotResizeObserver = new ResizeObserver(measureHeroSlot);
+    slotResizeObserver.observe(neuralSlot);
+  }
 
   const targetPointer = new THREE.Vector2(0, 0);
   const smoothPointer = new THREE.Vector2(0, 0);
@@ -100,10 +128,8 @@ function main(): void {
     const halfW = halfH * (w / h);
 
     if (neuralSlot) {
-      const rect = neuralSlot.getBoundingClientRect();
-      // Anchor relative to viewport; when scrolling down, heroPresence & scroll shift handle depth
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
+      const cx = cachedSlotDocX;
+      const cy = cachedSlotDocY - window.scrollY;
       const ndcX = (cx / w) * 2 - 1;
       const ndcY = -((cy / h) * 2 - 1);
 
@@ -111,7 +137,7 @@ function main(): void {
       const t = -camera.position.z / slotDir.z;
       targetOut.copy(camera.position).addScaledVector(slotDir, t);
 
-      const scale = Math.min(1.05, Math.max(0.58, (rect.width / w) * (halfW / 2.2)));
+      const scale = Math.min(1.05, Math.max(0.58, (cachedSlotWidth / w) * (halfW / 2.2)));
       return { scale };
     }
 
@@ -125,6 +151,7 @@ function main(): void {
 
     if (next === "ASSEMBLING" || next === "HERO") {
       portfolioRevealed = false;
+      ragCube.setPortfolioActive(false);
       scrollCtrl.lockForIntro();
       introHud?.classList.remove("is-hidden");
       if (next === "ASSEMBLING") {
@@ -132,6 +159,7 @@ function main(): void {
       }
     } else if (next === "DISSOLVING") {
       portfolioRevealed = false;
+      ragCube.setPortfolioActive(false);
       introHud?.classList.add("is-hidden");
       welcomeScramble.stop();
       canvas.style.cursor = "default";
@@ -143,6 +171,8 @@ function main(): void {
         portfolioRevealed = true;
         scrollCtrl.activatePortfolio();
       }
+      measureHeroSlot();
+      ragCube.setPortfolioActive(true);
     }
   };
 
@@ -159,6 +189,7 @@ function main(): void {
 
   const footerCtrl = new FooterController({
     onPrepareDetonate: () => {
+      ragCube.setPortfolioActive(false);
       scrollCtrl.freezeForDetonate();
     },
     onReplayIntro: replayIntro,
@@ -214,8 +245,19 @@ function main(): void {
   };
 
   const handleKeyDown = (e: KeyboardEvent): void => {
+    const target = e.target as HTMLElement | null;
+    const isTyping =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      Boolean(target?.isContentEditable);
+
+    if (isTyping) return;
+
     if (e.key.toLowerCase() === "r" && !footerCtrl.isDetonationActive()) {
       replayIntro();
+    } else if (e.key === "/" && phase === "PORTFOLIO") {
+      e.preventDefault();
+      ragCube.openDrawer();
     }
   };
 
@@ -231,6 +273,7 @@ function main(): void {
     renderer.setSize(w, h);
     dotField.setPixelRatio(dpr);
     pixelTitle.setPixelRatio(dpr);
+    measureHeroSlot();
   };
 
   window.addEventListener("pointermove", handlePointerMove, { passive: true });
@@ -261,13 +304,13 @@ function main(): void {
     getPhase: () => phase,
     triggerDissolve,
     replayIntro,
+    openRag: () => ragCube.openDrawer(),
+    askRag: (query: string) => ragCube.askQuery(query),
   };
 
-  const heroSectionEl = document.getElementById("hero-section");
   const clock = new THREE.Clock();
   let rafId = 0;
   let isCanvasActive = true;
-  let isHeroInView = true;
 
   const animate = (): void => {
     if (!isCanvasActive) {
@@ -279,7 +322,6 @@ function main(): void {
     totalElapsed += dt;
     phaseElapsed += dt;
 
-    // High-stiffness mouse tracking preserved for crisp cursor responsiveness
     smoothPointer.lerp(targetPointer, 1 - Math.exp(-dt * 18.0));
 
     let assembleProgress = 1;
@@ -301,10 +343,11 @@ function main(): void {
       shockProgress = Math.max(-1, (dissolveProgress - 0.12) * 1.35);
       neuralCoalesce = THREE.MathUtils.smoothstep(dissolveProgress, 0.48, 0.96);
 
-      // Begin revealing Section 01 Hero as cubes finish coalescing into the Neural Cube
+      // Reveal Section 01 Hero as cubes finish coalescing into the Neural Cube
       if (dissolveProgress >= 0.84 && !portfolioRevealed) {
         portfolioRevealed = true;
         scrollCtrl.activatePortfolio();
+        measureHeroSlot();
       }
 
       if (dissolveProgress >= 1) {
@@ -333,11 +376,9 @@ function main(): void {
     camera.lookAt(0, -0.06, -0.8);
     camera.updateMatrixWorld();
 
-    // Sync morph target & live Neural Cube position to right-column DOM slot
     const { scale: neuralScale } = computeNeuralSlotWorldPos(neuralSlotWorld);
     pixelTitle.setMorphTargetOffset(neuralSlotWorld);
 
-    // Tilt hero 3D cubes & subtitle smoothly on hover, then level out on dissolve
     const tiltFactor =
       phase === "HERO" || phase === "ASSEMBLING"
         ? 1
@@ -377,28 +418,30 @@ function main(): void {
       canvas.style.cursor = pixelTitle.isHoveringWordmark(cursorLocal) ? "pointer" : "crosshair";
     }
 
-    // Shift Neural Cube smoothly back in Z when scrolling past Hero into Bento Grid
-    neuralSlotWorld.z = -(1 - heroPresence) * 2.8;
-
     dotField.update(totalElapsed, pointerBackdrop2D, shockProgress, scrollNormalized);
     if (phase !== "PORTFOLIO") {
       pixelTitle.update(totalElapsed, dt, assembleProgress, dissolveProgress, cursorLocal);
       siteBuilder.update(dissolveProgress);
     }
 
-    // Pause Hero 3D Neural Core shader & geometry updates whenever Section 01 is outside the viewport
-    const shouldRenderNeural = phase !== "PORTFOLIO" || (isHeroInView && heroPresence > 0.01);
-    neuralCore.group.visible = shouldRenderNeural;
-    if (shouldRenderNeural) {
+    // Scene-canvas NeuralCore renders only during dissolve handoff; once PORTFOLIO is
+    // active, the floating bottom-right RagCubeController takes over cleanly at z-index 42.
+    const shouldRenderSceneNeural = phase === "DISSOLVING";
+    neuralCore.group.visible = shouldRenderSceneNeural;
+    if (shouldRenderSceneNeural) {
       neuralCore.update(
         totalElapsed,
         neuralCoalesce,
-        heroPresence,
+        1,
         scrollAngle,
         smoothPointer,
         neuralSlotWorld,
         neuralScale
       );
+    }
+
+    if (phase === "PORTFOLIO") {
+      ragCube.update(dt, totalElapsed, scrollNormalized, heroPresence, smoothPointer);
     }
 
     renderer.render(scene, camera);
@@ -419,20 +462,13 @@ function main(): void {
     "0px"
   );
 
-  const stopHeroObserve = observeSectionVisibility(
-    heroSectionEl,
-    (visible) => {
-      isHeroInView = visible;
-    },
-    "120px 0px"
-  );
-
   animate();
 
   window.addEventListener("beforeunload", () => {
+    slotResizeObserver?.disconnect();
     stopCanvasObserve();
-    stopHeroObserve();
     cancelAnimationFrame(rafId);
+    ragCube.dispose();
     scrollCtrl.dispose();
     dotField.dispose();
     pixelTitle.dispose();

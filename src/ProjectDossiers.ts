@@ -40,7 +40,7 @@ export const DOSSIER_SPECS: readonly DossierSpec[] = [
     tags: ["Cloudflare Workers", "Next.js", "MongoDB"],
     ctaLabel: "LIVE SITE ↗",
     ctaUrl: "https://picknwear.org",
-    githubUrl: "https://github.com",
+    githubUrl: "https://github.com/mirfawad556",
   },
   {
     cardId: 3,

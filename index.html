@@ -74,7 +74,7 @@
               </button>
               <a
                 class="glass-btn glass-btn--ghost"
-                href="https://github.com"
+                href="https://github.com/mirfawad556"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -109,7 +109,7 @@
               <span class="slot-corner slot-corner--tr"></span>
               <span class="slot-corner slot-corner--bl"></span>
               <span class="slot-corner slot-corner--br"></span>
-              <span class="slot-label">NEURAL_CORE // 3D_VOXEL</span>
+              <span class="slot-label">NEURAL_RAG // CLICK CUBE TO QUERY</span>
             </div>
 
             <div id="dossier-layer" class="dossier-layer"></div>
@@ -441,6 +441,91 @@
         <div id="site-footer-mount" class="footer-shell"></div>
       </footer>
     </main>
+
+    <!-- Floating Revolving RAG Cube Dock & Bottom-Right AI Assistant -->
+    <div id="rag-cube-dock" class="rag-cube-dock" aria-hidden="true">
+      <button
+        id="rag-cube-trigger"
+        class="rag-cube-trigger"
+        type="button"
+        aria-label="Open Mir Fawad Neural RAG Assistant"
+        aria-expanded="false"
+        aria-controls="rag-drawer"
+        title="Ask Mir Fawad's Neural RAG Cube"
+      >
+        <canvas id="rag-cube-canvas" class="rag-cube-canvas" aria-hidden="true"></canvas>
+        <span class="rag-cube-fallback" aria-hidden="true">
+          <span class="rag-fb-face front"></span>
+          <span class="rag-fb-face back"></span>
+          <span class="rag-fb-face left"></span>
+          <span class="rag-fb-face right"></span>
+          <span class="rag-fb-face top"></span>
+          <span class="rag-fb-face bottom"></span>
+        </span>
+      </button>
+    </div>
+
+    <button
+      id="rag-dock-pill"
+      class="rag-dock-pill"
+      type="button"
+      aria-label="Ask Mir Fawad Neural RAG"
+      aria-expanded="false"
+      aria-controls="rag-drawer"
+    >
+      <span class="rag-pill-dot" aria-hidden="true"></span>
+      <span>ASK MIR AI // RAG</span>
+    </button>
+
+    <aside
+      id="rag-drawer"
+      class="rag-drawer"
+      data-lenis-prevent
+      role="dialog"
+      aria-modal="false"
+      aria-hidden="true"
+      aria-label="Mir Fawad Neural RAG Assistant"
+    >
+      <span class="rag-drawer-corner tl" aria-hidden="true"></span>
+      <span class="rag-drawer-corner tr" aria-hidden="true"></span>
+      <span class="rag-drawer-corner bl" aria-hidden="true"></span>
+      <span class="rag-drawer-corner br" aria-hidden="true"></span>
+
+      <header class="rag-drawer-header">
+        <div class="rag-drawer-title-wrap">
+          <span class="rag-drawer-dot" aria-hidden="true"></span>
+          <div class="rag-drawer-titles">
+            <span class="rag-drawer-title">MIR_FAWAD // NEURAL RAG</span>
+            <span id="rag-engine-badge" class="rag-engine-badge">HYBRID RAG</span>
+          </div>
+        </div>
+        <div class="rag-drawer-controls">
+          <button id="rag-clear-btn" class="rag-icon-btn" type="button" title="Reset conversation">
+            RESET
+          </button>
+          <button id="rag-close-btn" class="rag-icon-btn" type="button" aria-label="Close RAG assistant">
+            [ &times; ]
+          </button>
+        </div>
+      </header>
+
+      <div id="rag-messages" class="rag-messages" data-lenis-prevent></div>
+
+      <form id="rag-form" class="rag-form" autocomplete="off">
+        <input
+          id="rag-input"
+          class="rag-input"
+          type="text"
+          maxlength="500"
+          placeholder="Ask about Mir's projects, stack, LPU/Harvard..."
+          aria-label="Ask Mir Fawad's RAG assistant"
+        />
+        <button id="rag-send-btn" class="rag-send-btn" type="submit">
+          <span>QUERY</span>
+          <span aria-hidden="true">&nearr;</span>
+        </button>
+      </form>
+    </aside>
 
     <div id="cert-modal-root"></div>
     <div id="event-lightbox-root"></div>
