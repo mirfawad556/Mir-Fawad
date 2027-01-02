@@ -118,6 +118,7 @@ function main(): void {
   const pointerBackdrop2D = new THREE.Vector2(99, 99);
   const neuralSlotWorld = new THREE.Vector3(2.0, 0, 0);
   const slotDir = new THREE.Vector3();
+  let cachedNeuralScale = 0.92;
 
   let phase: ScenePhase = "ASSEMBLING";
   let phaseElapsed = 0;
@@ -389,8 +390,11 @@ function main(): void {
     camera.lookAt(0, -0.06, -0.8);
     camera.updateMatrixWorld();
 
-    const { scale: neuralScale } = computeNeuralSlotWorldPos(neuralSlotWorld);
-    pixelTitle.setMorphTargetOffset(neuralSlotWorld);
+    if (phase !== "PORTFOLIO") {
+      const { scale: neuralScale } = computeNeuralSlotWorldPos(neuralSlotWorld);
+      pixelTitle.setMorphTargetOffset(neuralSlotWorld);
+      cachedNeuralScale = neuralScale;
+    }
 
     const tiltFactor =
       reducedMotion
@@ -451,7 +455,7 @@ function main(): void {
         scrollAngle,
         smoothPointer,
         neuralSlotWorld,
-        neuralScale
+        cachedNeuralScale
       );
     }
 

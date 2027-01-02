@@ -415,6 +415,7 @@ export class SectionHeadingPixelAssembler {
   private words: HTMLElement[] = [];
   private records: WordRecord[] = [];
   private particles: WordPixelParticle[] = [];
+  private cachedWordDocCenters: Array<{ x: number; docY: number }> = [];
 
   private rafId = 0;
   private startTime = 0;
@@ -465,16 +466,22 @@ export class SectionHeadingPixelAssembler {
 
     this.records = [];
     this.particles = [];
+    this.cachedWordDocCenters = [];
 
     const wordStagger = 0.095;
     const flightDuration = 0.42;
-    const pixelsPerWord = 28;
+    const pixelsPerWord = isMobileViewport() ? 14 : 28;
+    const baseScrollY = window.scrollY;
 
     this.words.forEach((el, wIdx) => {
       el.classList.remove("is-crystallized", "is-flash");
       el.style.opacity = "0";
 
       const rect = el.getBoundingClientRect();
+      this.cachedWordDocCenters.push({
+        x: rect.left + rect.width * 0.5,
+        docY: rect.top + baseScrollY + rect.height * 0.5,
+      });
       const delay = wIdx * wordStagger;
 
       this.records.push({
@@ -526,14 +533,15 @@ export class SectionHeadingPixelAssembler {
     const perspective = 1000;
     const centerX = vw * 0.5;
     const centerY = vh * 0.5;
+    const currentScrollY = window.scrollY;
 
     this.ctx.clearRect(0, 0, vw, vh);
 
-    // Sample live word bounding rects each frame so pixels lock precisely even mid-scroll
-    const wordCenters = this.words.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
-    });
+    // Zero-reflow word center lookup from document-space cache
+    const wordCenters = this.cachedWordDocCenters.map((c) => ({
+      x: c.x,
+      y: c.docY - currentScrollY,
+    }));
 
     for (const rec of this.records) {
       if (!rec.revealed && elapsed >= rec.crystallizeAt) {

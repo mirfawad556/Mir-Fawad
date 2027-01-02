@@ -373,7 +373,7 @@ export class PortfolioScrollController {
         if (slotEl) {
           slotEl.style.height = "";
         }
-        gsap.set(card, { clearProps: "transform,width,height,rotation,scale,zIndex" });
+        gsap.set(card, { clearProps: "transform,width,height,rotation,scale,zIndex,clipPath,willChange" });
         card.classList.add("is-blueprint-live");
 
         const coverMeta = card.querySelector<HTMLElement>(".bento-cover-meta");
@@ -391,7 +391,7 @@ export class PortfolioScrollController {
       return;
     }
 
-    const { deckWidth, deckHeight, slots, coverSchematic, dealtSchematic } =
+    const { deckWidth, slots, coverSchematic, dealtSchematic } =
       this.computeLayoutGeometry();
 
     const coverScale = Math.min(
@@ -405,14 +405,14 @@ export class PortfolioScrollController {
 
     this.bentoCards.forEach((card, i) => {
       const slot = slots[i];
+      const rightCropPx = Math.max(0, slot.slotWidth - deckWidth);
       card.classList.remove("is-blueprint-live");
       gsap.set(card, {
         x: slot.startX,
         y: slot.startY,
-        width: deckWidth,
-        height: deckHeight,
         rotation: FAN_ANGLES[i],
         scale: 1,
+        clipPath: `inset(0px ${rightCropPx.toFixed(1)}px 0px 0px round 18px)`,
         force3D: true,
         zIndex: 20 + (this.bentoCards.length - i),
       });
@@ -430,9 +430,8 @@ export class PortfolioScrollController {
           width: dealtSchematic.width,
           height: dealtSchematic.height,
           scale: coverScale,
+          opacity: 0.92,
           force3D: true,
-          backgroundColor: "rgba(5, 13, 10, 0)",
-          borderColor: "rgba(167, 243, 208, 0)",
         });
       }
     });
@@ -492,7 +491,7 @@ export class PortfolioScrollController {
 
     this.bentoRows.forEach((row) => row.classList.remove("is-mobile-card-visible"));
 
-    const { slots, dealtSchematic } = this.computeLayoutGeometry();
+    const { dealtSchematic } = this.computeLayoutGeometry();
     const duration = 1.0;
     const stagger = 0.16;
 
@@ -524,12 +523,11 @@ export class PortfolioScrollController {
     });
 
     this.bentoCards.forEach((card, i) => {
-      const slot = slots[i];
       const startAt = i * stagger;
       const coverMeta = card.querySelector<HTMLElement>(".bento-cover-meta");
       const schematic = card.querySelector<HTMLElement>(".bento-schematic");
 
-      // GPU-accelerated translate3d trajectory into resting 3-column grid slot (0, 0)
+      // GPU-accelerated translate3d trajectory into resting slot (0, 0)
       tl.to(
         card,
         {
@@ -543,12 +541,11 @@ export class PortfolioScrollController {
         startAt
       );
 
-      // Complete box expansion early (by 52%) so layout stays frozen & sharp on lock-in
+      // Pure GPU clip-path reveal (replaces layout-thrashing width/height animation!)
       tl.to(
         card,
         {
-          width: slot.slotWidth,
-          height: slot.slotHeight,
+          clipPath: "inset(0px 0px 0px 0px round 18px)",
           duration: duration * 0.52,
           ease: smoothDecelEase,
         },
@@ -570,7 +567,7 @@ export class PortfolioScrollController {
         );
       }
 
-      // GPU transform dock of fixed-size schematic into right 40% (or bottom mobile) viewport
+      // GPU-only transform dock of fixed-size schematic (zero border/bg repaint during scroll)
       if (schematic) {
         tl.to(
           schematic,
@@ -578,9 +575,8 @@ export class PortfolioScrollController {
             x: dealtSchematic.x,
             y: dealtSchematic.y,
             scale: 1,
+            opacity: 1,
             force3D: true,
-            backgroundColor: "rgba(5, 13, 10, 0.56)",
-            borderColor: "rgba(167, 243, 208, 0.22)",
             duration: duration * 0.54,
             ease: smoothDecelEase,
           },
@@ -588,7 +584,7 @@ export class PortfolioScrollController {
         );
       }
 
-      // Pure GPU scale recoil & snap (avoids expensive per-frame CSS filter: blur rasterization)
+      // Pure GPU scale recoil & snap
       tl.to(
         card,
         {
@@ -612,13 +608,22 @@ export class PortfolioScrollController {
 
     this.dealTl = tl;
 
+    const setCardsWillChange = (active: boolean) => {
+      const value = active ? "transform, clip-path" : "auto";
+      for (const card of this.bentoCards) {
+        card.style.willChange = value;
+      }
+    };
+
     this.deckScrubTrigger = ScrollTrigger.create({
       trigger: "#bento-arena",
       start: "top 64%",
       end: "bottom 92%",
       animation: tl,
       scrub: 0.25,
+      onToggle: (self) => setCardsWillChange(self.isActive),
       onLeaveBack: () => {
+        setCardsWillChange(false);
         this.dossierController.setActiveCardId(null);
         for (let i = 0; i < this.cardAssembled.length; i++) {
           if (this.cardAssembled[i]) {

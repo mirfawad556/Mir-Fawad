@@ -24,10 +24,10 @@ export class DotField3D {
   }
 
   private createFullScreenMatrix(): void {
-    // Reduce background dot-matrix density by ~40% on mobile (< 768px) for 60fps mobile fill
+    // Balanced background dot-matrix density for locked 60fps scroll over WebGL
     const isMobile = isMobileViewport();
-    const cols = isMobile ? 84 : 108;
-    const rows = isMobile ? 52 : 68;
+    const cols = isMobile ? 58 : 88;
+    const rows = isMobile ? 36 : 54;
     const count = cols * rows;
 
     const positions = new Float32Array(count * 3);
@@ -140,7 +140,7 @@ export class DotField3D {
   }
 
   private createDeepParallaxDots(): void {
-    const count = isMobileViewport() ? 1080 : 1800;
+    const count = isMobileViewport() ? 640 : 1100;
     const positions = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
 
