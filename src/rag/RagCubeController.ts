@@ -40,12 +40,15 @@ function formatSafeAnswerHtml(rawText: string): string {
     const trimmed = rawLine.trim();
     if (!trimmed) continue;
 
+    const isBullet =
+      trimmed.startsWith("• ") || trimmed.startsWith("- ") || trimmed.startsWith("* ");
+
     const escaped = escapeHtml(trimmed)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\*([^*]+?)\*/g, "<em>$1</em>");
 
-    if (trimmed.startsWith("• ") || trimmed.startsWith("- ")) {
-      const content = escaped.replace(/^(?:•|-)\s+/, "");
+    if (isBullet) {
+      const content = escaped.replace(/^(?:•|-|\*)\s+/, "");
       blocks.push(`<div class="rag-msg-bullet"><span class="rag-bullet-dot" aria-hidden="true"></span><span>${content}</span></div>`);
     } else {
       blocks.push(`<p class="rag-msg-p">${escaped}</p>`);
@@ -512,7 +515,7 @@ export class RagCubeController {
     // Try Cloudflare Workers AI edge RAG endpoint first (same-origin `/api/rag`)
     try {
       const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 5500);
+      const timer = window.setTimeout(() => controller.abort(), 12000);
       const resp = await fetch("/api/rag", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
