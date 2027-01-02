@@ -1,4 +1,4 @@
-import { getTargetPixelRatio } from "./viewportPerf";
+import { getTargetPixelRatio, isMobileViewport, prefersReducedMotion } from "./viewportPerf";
 
 export interface CharParticle {
   charIndex: number;
@@ -224,11 +224,12 @@ export class HeroPixelAssembler {
 
   public startAssembly(): void {
     this.stop();
-    if (!this.canvas || !this.ctx) {
+    if (!this.canvas || !this.ctx || prefersReducedMotion()) {
       this.revealAllImmediate();
       return;
     }
 
+    const isMobile = isMobileViewport();
     const dpr = getTargetPixelRatio();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -296,9 +297,9 @@ export class HeroPixelAssembler {
       });
     };
 
-    buildGroup(this.eyebrowChars, 0.01, 0.22, 0.38, 12, 2.5);
-    buildGroup(this.headlineChars, 0.08, 0.40, 0.42, 12, 2.7);
-    buildGroup(this.bioChars, 0.20, 0.44, 0.40, 10, 2.0);
+    buildGroup(this.eyebrowChars, 0.01, 0.22, 0.38, isMobile ? 6 : 12, 2.5);
+    buildGroup(this.headlineChars, 0.08, 0.40, 0.42, isMobile ? 6 : 12, 2.7);
+    buildGroup(this.bioChars, 0.20, 0.44, 0.40, isMobile ? 5 : 10, 2.0);
 
     this.startTime = performance.now();
     this.isRunning = true;
@@ -447,7 +448,7 @@ export class SectionHeadingPixelAssembler {
     this.hasPlayed = true;
     this.stop();
 
-    if (!this.canvas || !this.ctx || this.words.length === 0) {
+    if (!this.canvas || !this.ctx || this.words.length === 0 || prefersReducedMotion()) {
       this.revealAllImmediate();
       return;
     }
@@ -752,7 +753,7 @@ class SingleCardPixelAssembler {
 
     this.expandableEl.classList.add("is-assembling");
 
-    if (!this.canvas || !this.ctx || this.allTokens.length === 0) {
+    if (!this.canvas || !this.ctx || this.allTokens.length === 0 || prefersReducedMotion()) {
       this.revealImmediate();
       return;
     }

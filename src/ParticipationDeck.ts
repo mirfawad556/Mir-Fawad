@@ -10,7 +10,7 @@
  */
 
 import { escapeHtml } from "./security";
-import { isMobileViewport, observeSectionVisibility } from "./viewportPerf";
+import { createRafThrottle, isMobileViewport, observeSectionVisibility } from "./viewportPerf";
 
 export interface ParticipationCertificate {
   id: string;
@@ -225,8 +225,12 @@ export class ParticipationDeckController {
   private isDisposed = false;
   private stopSectionObserver: (() => void) | null = null;
 
-  private readonly handleResize = (): void => {
+  private readonly resizeThrottle = createRafThrottle(() => {
     this.applyEffectiveCoverState();
+  });
+
+  private readonly handleResize = (): void => {
+    this.resizeThrottle.run();
   };
 
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
@@ -386,7 +390,6 @@ export class ParticipationDeckController {
     this.mountEl = document.getElementById("events-book-mount");
     this.lightboxRoot = document.getElementById("event-lightbox-root");
 
-    this.preloadImages();
     this.renderBook();
     this.buildLightboxShell();
     this.syncBookChrome(this.activeIndex);
@@ -394,9 +397,14 @@ export class ParticipationDeckController {
     this.applyEffectiveCoverState();
 
     if (this.sectionEl) {
+      let hasTriggeredPreload = false;
       this.stopSectionObserver = observeSectionVisibility(
         this.sectionEl,
         (visible) => {
+          if (visible && !hasTriggeredPreload) {
+            hasTriggeredPreload = true;
+            this.preloadImages();
+          }
           this.bookViewportEl?.classList.toggle("is-sec-paused", !visible);
           if (!visible) {
             if (this.coverTweenRaf) {
@@ -412,8 +420,10 @@ export class ParticipationDeckController {
             }
           }
         },
-        "120px 0px"
+        "420px 0px"
       );
+    } else {
+      this.preloadImages();
     }
 
     window.addEventListener("resize", this.handleResize, { passive: true });
@@ -1017,7 +1027,7 @@ export class ParticipationDeckController {
     img.className = "tw-cert-img";
     img.src = cert.imageSrc;
     img.alt = `${cert.title} — ${cert.event}`;
-    img.loading = "eager";
+    img.loading = "lazy";
     img.decoding = "async";
     img.draggable = false;
 
@@ -1502,6 +1512,7 @@ export class ParticipationDeckController {
       cancelAnimationFrame(this.coverTweenRaf);
       this.coverTweenRaf = 0;
     }
+    this.resizeThrottle.cancel();
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("keydown", this.handleKeyDown);
     window.removeEventListener("pointermove", this.handleWindowPointerMove);

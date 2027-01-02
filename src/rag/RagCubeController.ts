@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { NeuralCore3D } from "../NeuralCore3D";
 import { escapeHtml, sanitizeContactUrl } from "../security";
-import { getTargetPixelRatio, isMobileViewport } from "../viewportPerf";
+import { createRafThrottle, getTargetPixelRatio, isMobileViewport } from "../viewportPerf";
 import {
   ChatTurn,
   RagResult,
@@ -103,9 +103,13 @@ export class RagCubeController {
   private readonly history: ChatTurn[] = [];
   private slotResizeObserver: ResizeObserver | null = null;
 
-  private readonly handleWindowResize = (): void => {
+  private readonly resizeThrottle = createRafThrottle(() => {
     this.measureLayout();
     this.updateRendererSize();
+  });
+
+  private readonly handleWindowResize = (): void => {
+    this.resizeThrottle.run();
   };
 
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
@@ -195,7 +199,7 @@ export class RagCubeController {
     this.dockScale = mobile ? 0.42 : w < 1100 ? 0.50 : 0.56;
     const visualRadius = (this.canvasSizeCss * this.dockScale) * 0.5;
     this.dockCenterX = w - rightMargin - visualRadius;
-    this.dockCenterY = h - bottomMargin - visualRadius - (mobile ? 18 : 22);
+    this.dockCenterY = h - bottomMargin - visualRadius - (mobile ? 44 : 22);
 
     if (this.dockEl) {
       this.dockEl.style.left = `${(this.dockCenterX - this.canvasSizeCss * 0.5).toFixed(1)}px`;
@@ -568,6 +572,7 @@ export class RagCubeController {
 
   public dispose(): void {
     this.isDisposed = true;
+    this.resizeThrottle.cancel();
     this.slotResizeObserver?.disconnect();
     this.slotResizeObserver = null;
     window.removeEventListener("resize", this.handleWindowResize);

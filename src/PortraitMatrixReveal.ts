@@ -1,4 +1,10 @@
-import { getTargetPixelRatio, isMobileViewport, observeSectionVisibility } from "./viewportPerf";
+import {
+  createRafThrottle,
+  getTargetPixelRatio,
+  isMobileViewport,
+  observeSectionVisibility,
+  prefersReducedMotion,
+} from "./viewportPerf";
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
@@ -35,10 +41,13 @@ export class PortraitMatrixReveal {
   private rafId = 0;
   private resizeObserver: ResizeObserver | null = null;
   private stopVisibilityObserve: (() => void) | null = null;
-
-  private readonly handleWindowResize = (): void => {
+  private readonly resizeThrottle = createRafThrottle(() => {
     this.measureFrame();
     this.scheduleDraw(false);
+  });
+
+  private readonly handleWindowResize = (): void => {
+    this.resizeThrottle.run();
   };
 
   constructor() {
@@ -53,8 +62,7 @@ export class PortraitMatrixReveal {
 
     if (typeof ResizeObserver !== "undefined" && this.frameEl) {
       this.resizeObserver = new ResizeObserver(() => {
-        this.measureFrame();
-        this.scheduleDraw(false);
+        this.resizeThrottle.run();
       });
       this.resizeObserver.observe(this.frameEl);
     }
@@ -99,6 +107,16 @@ export class PortraitMatrixReveal {
   }
 
   public setScrollProgress(rawProgress: number): void {
+    if (prefersReducedMotion()) {
+      this.scrollProgress = 1;
+      if (this.imgEl) {
+        this.imgEl.style.clipPath = "inset(0 0 0% 0)";
+        this.imgEl.style.willChange = "auto";
+      }
+      this.ctx?.clearRect(0, 0, this.width, this.height);
+      return;
+    }
+
     const next = clamp(rawProgress, 0, 1);
     if (Math.abs(next - this.scrollProgress) < 0.001 && next !== 0 && next !== 1) return;
 
@@ -131,7 +149,7 @@ export class PortraitMatrixReveal {
   }
 
   private applyClipAndRedraw(fromScroll: boolean, now = performance.now()): void {
-    const p = this.scrollProgress;
+    const p = prefersReducedMotion() ? 1 : this.scrollProgress;
     const lowDensity = this.isLowDensityMode();
     const rowCount = lowDensity ? 26 : 44;
 
@@ -139,8 +157,10 @@ export class PortraitMatrixReveal {
     const snappedRows = p >= 0.994 ? rowCount : p <= 0.004 ? 0 : Math.floor(p * rowCount);
     const revealedPct = (snappedRows / rowCount) * 100;
     const bottomInsetPct = Math.max(0, 100 - revealedPct);
+    const isActivelyScrubbing = p > 0.004 && p < 0.994;
 
     if (this.imgEl) {
+      this.imgEl.style.willChange = isActivelyScrubbing ? "clip-path" : "auto";
       this.imgEl.style.clipPath =
         snappedRows >= rowCount
           ? "inset(0 0 0% 0)"
@@ -155,7 +175,7 @@ export class PortraitMatrixReveal {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     // Clear completely when locked at 0% or 100% so zero extra pixels obscure crisp portrait
-    if (p <= 0.004 || p >= 0.994) {
+    if (!isActivelyScrubbing) {
       ctx.clearRect(0, 0, this.width, this.height);
       return;
     }
@@ -219,6 +239,7 @@ export class PortraitMatrixReveal {
 
   public dispose(): void {
     this.isDisposed = true;
+    this.resizeThrottle.cancel();
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;

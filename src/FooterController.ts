@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import { escapeHtml, sanitizeContactUrl } from "./security";
-import { getTargetPixelRatio, isMobileViewport } from "./viewportPerf";
+import { getTargetPixelRatio, isMobileViewport, prefersReducedMotion } from "./viewportPerf";
 
 /**
  * Paste your real profile and contact URLs below (`https://...`, `tel:...`, `mailto:...`).
@@ -230,8 +230,16 @@ export class FooterController {
 
     this.hooks.onPrepareDetonate();
 
+    if (prefersReducedMotion()) {
+      this.hooks.onReplayIntro();
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      this.isDetonating = false;
+      return;
+    }
+
     document.documentElement.classList.add("detonate-locked");
     document.body.classList.add("detonate-locked");
+    this.portfolioMainEl.style.willChange = "transform, opacity";
 
     if (this.siteHudEl) {
       this.siteHudEl.classList.remove("is-active");
@@ -361,7 +369,7 @@ export class FooterController {
         this.hooks.onReplayIntro();
         window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
         if (this.portfolioMainEl) {
-          gsap.set(this.portfolioMainEl, { clearProps: "transform,opacity,transformOrigin" });
+          gsap.set(this.portfolioMainEl, { clearProps: "transform,opacity,transformOrigin,willChange" });
         }
       },
       undefined,

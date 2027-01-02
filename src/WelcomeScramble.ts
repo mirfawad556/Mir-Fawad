@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "./viewportPerf";
+
 const TARGET_WELCOME_TEXT = "Welcome to Mir Fawad's website.";
 const SCRAMBLE_GLYPHS = "!<>-_\\/[]{}—=+*^?#01$%&@";
 
@@ -16,6 +18,11 @@ export class WelcomeScrambleController {
   public play(): void {
     if (!this.textEl) return;
     this.stop();
+
+    if (prefersReducedMotion()) {
+      this.textEl.textContent = TARGET_WELCOME_TEXT;
+      return;
+    }
 
     const target = TARGET_WELCOME_TEXT;
     const totalChars = target.length;

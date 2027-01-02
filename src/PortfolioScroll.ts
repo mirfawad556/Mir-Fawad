@@ -12,7 +12,7 @@ import {
   SectionHeadingPixelAssembler,
   snappyImpactEase,
 } from "./HeroPixelAssembler";
-import { isMobileViewport, observeSectionVisibility } from "./viewportPerf";
+import { isMobileViewport, observeSectionVisibility, prefersReducedMotion } from "./viewportPerf";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -191,8 +191,10 @@ export class PortfolioScrollController {
     );
 
     this.lenis = new Lenis({
-      lerp: 0.095,
-      smoothWheel: true,
+      lerp: prefersReducedMotion() ? 1 : 0.095,
+      smoothWheel: !prefersReducedMotion(),
+      syncTouch: false,
+      touchMultiplier: 1,
       wheelMultiplier: 1.0,
     });
 
@@ -272,13 +274,16 @@ export class PortfolioScrollController {
     mm.add("(max-width: 767px)", refreshLayout);
     mm.add("(min-width: 768px)", refreshLayout);
 
-    window.addEventListener("resize", () => {
+    const scheduleRefresh = () => {
       if (!this.isPortfolioActive) return;
       if (this.resizeTimer !== null) {
         window.clearTimeout(this.resizeTimer);
       }
       this.resizeTimer = window.setTimeout(refreshLayout, 110);
-    });
+    };
+
+    window.addEventListener("resize", scheduleRefresh, { passive: true });
+    window.addEventListener("orientationchange", scheduleRefresh, { passive: true });
   }
 
   private computeLayoutGeometry(): {

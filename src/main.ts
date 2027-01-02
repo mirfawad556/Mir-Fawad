@@ -8,7 +8,12 @@ import { PortfolioScrollController } from "./PortfolioScroll";
 import { WelcomeScrambleController } from "./WelcomeScramble";
 import { FooterController } from "./FooterController";
 import { RagCubeController } from "./rag/RagCubeController";
-import { getTargetPixelRatio, observeSectionVisibility } from "./viewportPerf";
+import {
+  createRafThrottle,
+  getTargetPixelRatio,
+  observeSectionVisibility,
+  prefersReducedMotion,
+} from "./viewportPerf";
 
 type ScenePhase = "ASSEMBLING" | "HERO" | "DISSOLVING" | "PORTFOLIO";
 
@@ -261,7 +266,7 @@ function main(): void {
     }
   };
 
-  const handleResize = (): void => {
+  const resizeThrottle = createRafThrottle(() => {
     const w = window.innerWidth;
     const h = Math.max(1, window.innerHeight);
     camera.aspect = w / h;
@@ -274,6 +279,10 @@ function main(): void {
     dotField.setPixelRatio(dpr);
     pixelTitle.setPixelRatio(dpr);
     measureHeroSlot();
+  });
+
+  const handleResize = (): void => {
+    resizeThrottle.run();
   };
 
   window.addEventListener("pointermove", handlePointerMove, { passive: true });
@@ -282,7 +291,7 @@ function main(): void {
   window.addEventListener("touchstart", handleTouchStart, { passive: true });
   window.addEventListener("touchmove", handleTouchMove, { passive: true });
   window.addEventListener("keydown", handleKeyDown);
-  window.addEventListener("resize", handleResize);
+  window.addEventListener("resize", handleResize, { passive: true });
   canvas.addEventListener("click", handleCanvasClick);
   enterPill?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -360,18 +369,22 @@ function main(): void {
       neuralCoalesce = 1;
     }
 
+    const reducedMotion = prefersReducedMotion();
     const { scrollNormalized, heroPresence, scrollAngle } = scrollCtrl.state;
 
     // Subtle 3D camera parallax & scroll depth drift
     const dollyZ =
-      phase === "DISSOLVING"
-        ? Math.sin(dissolveProgress * Math.PI) * 0.45
-        : phase === "PORTFOLIO"
-          ? -0.18 + scrollNormalized * 0.95
-          : 0;
+      reducedMotion
+        ? 0
+        : phase === "DISSOLVING"
+          ? Math.sin(dissolveProgress * Math.PI) * 0.45
+          : phase === "PORTFOLIO"
+            ? -0.18 + scrollNormalized * 0.95
+            : 0;
 
-    camera.position.x = smoothPointer.x * (phase === "PORTFOLIO" ? 0.42 : 0.72);
-    camera.position.y = smoothPointer.y * (phase === "PORTFOLIO" ? 0.25 : 0.42);
+    const parallaxScale = reducedMotion ? 0 : 1;
+    camera.position.x = smoothPointer.x * (phase === "PORTFOLIO" ? 0.42 : 0.72) * parallaxScale;
+    camera.position.y = smoothPointer.y * (phase === "PORTFOLIO" ? 0.25 : 0.42) * parallaxScale;
     camera.position.z = baseCamZ + dollyZ;
     camera.lookAt(0, -0.06, -0.8);
     camera.updateMatrixWorld();
@@ -380,11 +393,13 @@ function main(): void {
     pixelTitle.setMorphTargetOffset(neuralSlotWorld);
 
     const tiltFactor =
-      phase === "HERO" || phase === "ASSEMBLING"
-        ? 1
-        : phase === "DISSOLVING"
-          ? 1 - THREE.MathUtils.smoothstep(dissolveProgress, 0.0, 0.45)
-          : 0;
+      reducedMotion
+        ? 0
+        : phase === "HERO" || phase === "ASSEMBLING"
+          ? 1
+          : phase === "DISSOLVING"
+            ? 1 - THREE.MathUtils.smoothstep(dissolveProgress, 0.0, 0.45)
+            : 0;
 
     pixelTitle.group.rotation.y = smoothPointer.x * 0.14 * tiltFactor;
     pixelTitle.group.rotation.x = -smoothPointer.y * 0.10 * tiltFactor;
@@ -465,6 +480,7 @@ function main(): void {
   animate();
 
   window.addEventListener("beforeunload", () => {
+    resizeThrottle.cancel();
     slotResizeObserver?.disconnect();
     stopCanvasObserve();
     cancelAnimationFrame(rafId);

@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml, sanitizeExternalUrl } from "./security";
-import { observeSectionVisibility } from "./viewportPerf";
+import { createRafThrottle, observeSectionVisibility, prefersReducedMotion } from "./viewportPerf";
 
 export interface CredentialSpec {
   id: string;
@@ -142,7 +142,7 @@ function attachPreviewSlotImage(slot: HTMLElement, spec: CredentialSpec): void {
   img.className = "cert-preview-img";
   img.src = spec.imageSrc;
   img.alt = `${spec.title} — ${spec.issuer}`;
-  img.loading = "eager";
+  img.loading = "lazy";
   img.decoding = "async";
 
   const markLoaded = (): void => {
@@ -293,9 +293,13 @@ export class CredentialsVaultController {
     }
   };
 
-  private readonly handleResize = (): void => {
+  private readonly resizeThrottle = createRafThrottle(() => {
     this.computeOrbitGeometry();
     this.applyOrbitTransforms();
+  });
+
+  private readonly handleResize = (): void => {
+    this.resizeThrottle.run();
   };
 
   constructor() {
@@ -586,7 +590,8 @@ export class CredentialsVaultController {
         }
 
         const slowFactor = this.hoveredIndex !== null ? HOVER_SLOW_FACTOR : 1;
-        const totalVel = (BASE_ORBIT_VEL + this.steerVelDeg + this.inertiaVelDeg) * slowFactor;
+        const baseVel = prefersReducedMotion() ? 0 : BASE_ORBIT_VEL;
+        const totalVel = (baseVel + this.steerVelDeg + this.inertiaVelDeg) * slowFactor;
         this.orbitAngleDeg += totalVel * dt;
       } else if (this.mode === "advancing") {
         const elapsed = now - this.advanceStartTime;
@@ -838,6 +843,7 @@ export class CredentialsVaultController {
     window.removeEventListener("pointermove", this.handleWindowPointerMove);
     window.removeEventListener("pointerup", this.handleWindowPointerUp);
     window.removeEventListener("pointercancel", this.handleWindowPointerUp);
+    this.resizeThrottle.cancel();
     window.removeEventListener("resize", this.handleResize);
   }
 }

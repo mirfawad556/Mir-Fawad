@@ -62,3 +62,36 @@ export function observeSectionVisibility(
     document.removeEventListener("visibilitychange", handleVisibilityChange);
   };
 }
+
+/**
+ * Returns true when the user prefers reduced motion in OS/browser accessibility settings.
+ */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Throttle high-frequency callbacks (resize/scroll) to at most once per animation frame.
+ */
+export function createRafThrottle(callback: () => void): { run: () => void; cancel: () => void } {
+  let rafId = 0;
+  return {
+    run: () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        callback();
+      });
+    },
+    cancel: () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    },
+  };
+}
+
