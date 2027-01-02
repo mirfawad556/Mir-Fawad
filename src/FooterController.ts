@@ -257,6 +257,7 @@ export class FooterController {
       cubeStage.style.visibility = "visible";
     }
     if (cube) {
+      cube.style.willChange = "transform";
       cube.classList.remove("is-charging");
       gsap.set(cube, {
         x: 0,
@@ -349,7 +350,10 @@ export class FooterController {
     tl.call(
       () => {
         if (cubeStage) cubeStage.style.visibility = "hidden";
-        cube?.classList.remove("is-charging");
+        if (cube) {
+          cube.style.willChange = "auto";
+          cube.classList.remove("is-charging");
+        }
         this.runMatrixExplosion(() => {
           // Step 3 (After explosion clears): clean up overlay completely
           overlay?.classList.remove("is-active");

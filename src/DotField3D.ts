@@ -224,7 +224,7 @@ export class DotField3D {
   }
 
   public setPixelRatio(dpr: number): void {
-    this.uniforms.uPixelRatio.value = Math.min(dpr, isMobileViewport() ? 1.5 : 2);
+    this.uniforms.uPixelRatio.value = Math.min(dpr, isMobileViewport() ? 1 : 1.5);
   }
 
   public dispose(): void {

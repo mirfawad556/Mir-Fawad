@@ -1,4 +1,3 @@
-import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { mountCardSchematics } from "./CardSchematics";
@@ -15,6 +14,7 @@ import {
 import { isMobileViewport, observeSectionVisibility, prefersReducedMotion } from "./viewportPerf";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export interface ScrollState {
   scrollNormalized: number;
@@ -80,10 +80,10 @@ function smoothDecelEase(t: number): number {
 }
 
 /**
- * Coordinates Lenis smooth momentum scrolling, GSAP ScrollTrigger timelines
+ * Coordinates pure native browser scrolling with GSAP ScrollTrigger timelines
  * (Hero Z-space pixel-binding + 3D depth-eruption, Section 02 word-by-word Z-space
  * heading crystallization), and the purely scroll-scrubbed downward dealing of the
- * top-right portrait deck with dynamic motion blur and per-card pixel-text assembly.
+ * top-right portrait deck with GPU-only clip-path & transform morphing.
  */
 export class PortfolioScrollController {
   public readonly state: ScrollState = {
@@ -92,7 +92,6 @@ export class PortfolioScrollController {
     scrollAngle: 0,
   };
 
-  private readonly lenis: Lenis;
   private readonly pixelAssembler: HeroPixelAssembler;
   private readonly secHeadingAssembler: SectionHeadingPixelAssembler;
   private readonly sec03HeadingAssembler: SectionHeadingPixelAssembler;
@@ -128,8 +127,14 @@ export class PortfolioScrollController {
   private triggers: ScrollTrigger[] = [];
   private shockwaveTimers: number[] = [];
   private cardAssembled: boolean[] = [];
+  private cachedCardRects: DOMRect[] = [];
+  private cachedCardRectsDirty = true;
   private isPortfolioActive = false;
   private resizeTimer: number | null = null;
+
+  private readonly markCardRectsDirty = (): void => {
+    this.cachedCardRectsDirty = true;
+  };
 
   constructor() {
     this.portfolioMain = document.getElementById("portfolio-main");
@@ -168,7 +173,6 @@ export class PortfolioScrollController {
     this.dossierController.setOnStateChange(() => {
       if (isMobileViewport() && this.isPortfolioActive) {
         window.requestAnimationFrame(() => {
-          this.lenis.resize();
           ScrollTrigger.refresh();
         });
       }
@@ -190,21 +194,8 @@ export class PortfolioScrollController {
       "120px 0px"
     );
 
-    this.lenis = new Lenis({
-      lerp: prefersReducedMotion() ? 1 : 0.095,
-      smoothWheel: !prefersReducedMotion(),
-      syncTouch: false,
-      touchMultiplier: 1,
-      wheelMultiplier: 1.0,
-    });
-
-    this.lenis.stop();
-    this.lenis.on("scroll", ScrollTrigger.update);
-
-    gsap.ticker.add((time) => {
-      this.lenis.raf(time * 1000);
-    });
-    gsap.ticker.lagSmoothing(0);
+    window.addEventListener("scroll", this.markCardRectsDirty, { passive: true });
+    window.addEventListener("resize", this.markCardRectsDirty, { passive: true });
 
     this.setupCardInteractions();
     this.setupResponsiveRebuild();
@@ -228,10 +219,13 @@ export class PortfolioScrollController {
         if (pointerRafId) return;
         pointerRafId = requestAnimationFrame(() => {
           pointerRafId = 0;
-          const rects = this.bentoCards.map((card) => card.getBoundingClientRect());
+          if (this.cachedCardRectsDirty || this.cachedCardRects.length !== this.bentoCards.length) {
+            this.cachedCardRects = this.bentoCards.map((card) => card.getBoundingClientRect());
+            this.cachedCardRectsDirty = false;
+          }
           for (let i = 0; i < this.bentoCards.length; i++) {
             const card = this.bentoCards[i];
-            const rect = rects[i];
+            const rect = this.cachedCardRects[i];
             card.style.setProperty("--mouse-x", `${(pendingPointerX - rect.left).toFixed(1)}px`);
             card.style.setProperty("--mouse-y", `${(pendingPointerY - rect.top).toFixed(1)}px`);
           }
@@ -265,8 +259,8 @@ export class PortfolioScrollController {
   private setupResponsiveRebuild(): void {
     const refreshLayout = () => {
       if (!this.isPortfolioActive) return;
+      this.cachedCardRectsDirty = true;
       this.buildDeckScrollTrigger();
-      this.lenis.resize();
       ScrollTrigger.refresh();
     };
 
@@ -713,8 +707,7 @@ export class PortfolioScrollController {
     this.siteHud?.classList.add("is-active");
     this.siteHud?.setAttribute("aria-hidden", "false");
 
-    this.lenis.start();
-    this.lenis.resize();
+    this.cachedCardRectsDirty = true;
 
     this.cleanupTriggers();
     this.resetInitialStates();
@@ -996,14 +989,11 @@ export class PortfolioScrollController {
     this.dossierController.setActiveCardId(null);
     this.credentialsVault.closeModal();
     this.participationDeck.closeLightbox();
-    this.lenis.stop();
   }
 
   public lockForIntro(): void {
     this.isPortfolioActive = false;
-    this.lenis.scrollTo(0, { immediate: true });
-    window.scrollTo(0, 0);
-    this.lenis.stop();
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
 
     document.documentElement.classList.add("intro-locked");
     document.body.classList.add("intro-locked");
@@ -1026,16 +1016,18 @@ export class PortfolioScrollController {
 
   public scrollToSection(selector: string): void {
     this.pixelAssembler.revealAllImmediate();
-    this.lenis.scrollTo(selector, {
-      offset: 0,
-      duration: 1.25,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    const target = document.querySelector<HTMLElement>(selector);
+    if (!target) return;
+    target.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      block: "start",
     });
   }
 
   public scrollToTop(): void {
-    this.lenis.scrollTo(0, {
-      duration: 1.1,
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
   }
 
@@ -1062,6 +1054,8 @@ export class PortfolioScrollController {
     if (this.resizeTimer !== null) {
       window.clearTimeout(this.resizeTimer);
     }
+    window.removeEventListener("scroll", this.markCardRectsDirty);
+    window.removeEventListener("resize", this.markCardRectsDirty);
     this.clearShockwaves();
     this.stopPortraitObserve?.();
     this.stopPortraitObserve = null;
@@ -1079,6 +1073,5 @@ export class PortfolioScrollController {
     this.participationDeck.dispose();
     this.portraitReveal.dispose();
     this.cleanupTriggers();
-    this.lenis.destroy();
   }
 }

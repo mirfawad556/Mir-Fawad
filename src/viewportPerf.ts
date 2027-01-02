@@ -10,11 +10,12 @@ export function isMobileViewport(): boolean {
 }
 
 /**
- * Clamp canvas/WebGL devicePixelRatio to 1.5 on phones (< 768px) and 2 on desktop.
+ * Clamp canvas/WebGL devicePixelRatio to 1 on phones (< 768px) and 1.5 on desktop
+ * to prevent GPU fill-rate stalls while staying sharp.
  */
 export function getTargetPixelRatio(): number {
   const rawDpr = window.devicePixelRatio || 1;
-  return isMobileViewport() ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2);
+  return isMobileViewport() ? 1 : Math.min(rawDpr, 1.5);
 }
 
 /**

@@ -11,17 +11,18 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 /**
- * Deterministic spatial hash for repeatable discrete matrix cell flicker.
+ * Deterministic spatial hash used ONLY once when baking the offscreen dot canvas.
  */
-function hashCell(col: number, row: number, tick: number): number {
-  const n = Math.sin(col * 12.9898 + row * 78.233 + tick * 0.67) * 43758.5453;
+function hashCell(col: number, row: number, seed: number): number {
+  const n = Math.sin(col * 12.9898 + row * 78.233 + seed * 0.67) * 43758.5453;
   return n - Math.floor(n);
 }
 
 /**
  * Drives the 60fps, bidirectional, scroll-scrubbed top-to-bottom pixelated matrix
- * reveal for `#portrait-identity`, auto-adapting row density and DPR across
- * desktop and mobile devices.
+ * reveal for `#portrait-identity`. Bakes the static dot grid to an offscreen
+ * canvas once on init/resize and composites only the narrow active frontier slice
+ * via `drawImage()` during scroll (zero per-frame math loops or layout reads).
  */
 export class PortraitMatrixReveal {
   private readonly sectionEl: HTMLElement | null;
@@ -29,21 +30,23 @@ export class PortraitMatrixReveal {
   private readonly imgEl: HTMLImageElement | null;
   private readonly canvasEl: HTMLCanvasElement | null;
   private readonly ctx: CanvasRenderingContext2D | null;
+  private readonly dotCacheCanvas: HTMLCanvasElement;
+  private readonly dotCacheCtx: CanvasRenderingContext2D | null;
 
   private width = 0;
   private height = 0;
   private dpr = 1;
+  private cachedRowCount = 0;
   private scrollProgress = 0;
+  private lastSnappedRow = -1;
   private isVisible = false;
   private isDisposed = false;
-  private shimmerUntil = 0;
-  private lastTickBucket = -1;
   private rafId = 0;
   private resizeObserver: ResizeObserver | null = null;
   private stopVisibilityObserve: (() => void) | null = null;
   private readonly resizeThrottle = createRafThrottle(() => {
     this.measureFrame();
-    this.scheduleDraw(false);
+    this.scheduleDraw();
   });
 
   private readonly handleWindowResize = (): void => {
@@ -57,6 +60,9 @@ export class PortraitMatrixReveal {
     this.canvasEl =
       this.sectionEl?.querySelector<HTMLCanvasElement>("#portrait-matrix-canvas") ?? null;
     this.ctx = this.canvasEl?.getContext("2d", { alpha: true }) ?? null;
+
+    this.dotCacheCanvas = document.createElement("canvas");
+    this.dotCacheCtx = this.dotCacheCanvas.getContext("2d", { alpha: true });
 
     this.measureFrame();
 
@@ -72,22 +78,26 @@ export class PortraitMatrixReveal {
       this.sectionEl,
       (visible) => {
         this.isVisible = visible;
-        if (!visible && this.rafId) {
-          cancelAnimationFrame(this.rafId);
-          this.rafId = 0;
-        } else if (visible) {
-          this.scheduleDraw(false);
+        if (!visible) {
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = 0;
+          }
+          if (this.imgEl) {
+            this.imgEl.style.willChange = "auto";
+          }
+        } else {
+          this.scheduleDraw();
         }
       },
       "120px 0px"
     );
 
-    this.applyClipAndRedraw(false);
+    this.applyClipAndRedraw();
   }
 
-  private isLowDensityMode(): boolean {
-    const cores = navigator.hardwareConcurrency ?? 8;
-    return isMobileViewport() || cores <= 4;
+  private getRowCount(): number {
+    return isMobileViewport() ? 24 : 40;
   }
 
   private measureFrame(): void {
@@ -96,19 +106,79 @@ export class PortraitMatrixReveal {
     const nextW = Math.max(1, Math.round(rect.width || this.frameEl.clientWidth || 320));
     const nextH = Math.max(1, Math.round(rect.height || (nextW * 1024) / 719));
     const nextDpr = getTargetPixelRatio();
+    const nextRows = this.getRowCount();
 
-    if (nextW === this.width && nextH === this.height && nextDpr === this.dpr) return;
+    if (
+      nextW === this.width &&
+      nextH === this.height &&
+      nextDpr === this.dpr &&
+      nextRows === this.cachedRowCount
+    ) {
+      return;
+    }
+
     this.width = nextW;
     this.height = nextH;
     this.dpr = nextDpr;
+    this.cachedRowCount = nextRows;
+    this.lastSnappedRow = -1;
 
-    this.canvasEl.width = Math.round(nextW * nextDpr);
-    this.canvasEl.height = Math.round(nextH * nextDpr);
+    const scaledW = Math.round(nextW * nextDpr);
+    const scaledH = Math.round(nextH * nextDpr);
+    this.canvasEl.width = scaledW;
+    this.canvasEl.height = scaledH;
+
+    this.bakeStaticDotCache(nextW, nextH, nextDpr, nextRows);
+  }
+
+  /**
+   * Pre-renders the emerald dot matrix once into an offscreen canvas so scroll frames
+   * only blit a narrow slice with `drawImage()`.
+   */
+  private bakeStaticDotCache(w: number, h: number, dpr: number, rowCount: number): void {
+    const cacheCtx = this.dotCacheCtx;
+    if (!cacheCtx) return;
+
+    this.dotCacheCanvas.width = Math.round(w * dpr);
+    this.dotCacheCanvas.height = Math.round(h * dpr);
+    cacheCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cacheCtx.clearRect(0, 0, w, h);
+
+    const lowDensity = isMobileViewport();
+    const cellSize = lowDensity ? 13 : 9;
+    const cols = Math.ceil(w / cellSize);
+    const rowHeight = h / rowCount;
+
+    for (let r = 0; r < rowCount; r++) {
+      const y = r * rowHeight;
+      for (let c = 0; c < cols; c++) {
+        const rnd = hashCell(c, r, 7);
+        if (rnd > 0.56) continue;
+
+        const x = c * cellSize;
+        const nx = (x / w - 0.5) * 2;
+        if (Math.abs(nx) > 0.94 && hashCell(c + 3, r, 1) > 0.35) continue;
+
+        const brightSeed = hashCell(c + 17, r + 31, 13);
+        const alpha = 0.28 + brightSeed * 0.56;
+        if (brightSeed > 0.82) {
+          cacheCtx.fillStyle = `rgba(236, 253, 245, ${alpha.toFixed(2)})`;
+        } else if (brightSeed > 0.42) {
+          cacheCtx.fillStyle = `rgba(110, 231, 183, ${alpha.toFixed(2)})`;
+        } else {
+          cacheCtx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(2)})`;
+        }
+
+        const dotSize = cellSize * 0.56;
+        cacheCtx.fillRect(x + (cellSize - dotSize) * 0.5, y + (rowHeight - dotSize) * 0.5, dotSize, dotSize);
+      }
+    }
   }
 
   public setScrollProgress(rawProgress: number): void {
     if (prefersReducedMotion()) {
       this.scrollProgress = 1;
+      this.lastSnappedRow = this.cachedRowCount;
       if (this.imgEl) {
         this.imgEl.style.clipPath = "inset(0 0 0% 0)";
         this.imgEl.style.willChange = "auto";
@@ -118,43 +188,29 @@ export class PortraitMatrixReveal {
     }
 
     const next = clamp(rawProgress, 0, 1);
-    if (Math.abs(next - this.scrollProgress) < 0.001 && next !== 0 && next !== 1) return;
+    const rowCount = this.cachedRowCount || this.getRowCount();
+    const snapped = next >= 0.994 ? rowCount : next <= 0.004 ? 0 : Math.floor(next * rowCount);
+    if (snapped === this.lastSnappedRow && next === this.scrollProgress) return;
 
-    const changed = next !== this.scrollProgress;
     this.scrollProgress = next;
-    if (changed && next > 0.004 && next < 0.996) {
-      // Trigger brief active leading-edge scatter shimmer whenever user scrubs
-      this.shimmerUntil = performance.now() + 220;
-    }
-    this.scheduleDraw(true);
+    if (snapped === this.lastSnappedRow) return;
+    this.scheduleDraw();
   }
 
-  private scheduleDraw(fromScroll: boolean): void {
-    if (this.isDisposed || this.rafId) return;
-    this.rafId = requestAnimationFrame((now) => {
+  private scheduleDraw(): void {
+    if (this.isDisposed || !this.isVisible || this.rafId) return;
+    this.rafId = requestAnimationFrame(() => {
       this.rafId = 0;
-      this.renderFrame(now, fromScroll);
+      this.applyClipAndRedraw();
     });
   }
 
-  private renderFrame(now: number, fromScroll: boolean): void {
-    if (this.isDisposed) return;
-
-    this.applyClipAndRedraw(fromScroll, now);
-
-    // Continue light shimmer while actively scrubbing inside partial reveal & visible
-    if (this.isVisible && this.scrollProgress > 0.005 && this.scrollProgress < 0.995 && now < this.shimmerUntil) {
-      this.scheduleDraw(false);
-    }
-  }
-
-  private applyClipAndRedraw(fromScroll: boolean, now = performance.now()): void {
+  private applyClipAndRedraw(): void {
     const p = prefersReducedMotion() ? 1 : this.scrollProgress;
-    const lowDensity = this.isLowDensityMode();
-    const rowCount = lowDensity ? 26 : 44;
-
-    // Quantize reveal vertically into crisp discrete pixel/dot rows (zero CLS, GPU clip-path)
+    const rowCount = this.cachedRowCount || this.getRowCount();
     const snappedRows = p >= 0.994 ? rowCount : p <= 0.004 ? 0 : Math.floor(p * rowCount);
+    this.lastSnappedRow = snappedRows;
+
     const revealedPct = (snappedRows / rowCount) * 100;
     const bottomInsetPct = Math.max(0, 100 - revealedPct);
     const isActivelyScrubbing = p > 0.004 && p < 0.994;
@@ -173,67 +229,34 @@ export class PortraitMatrixReveal {
     if (!ctx || this.width <= 0 || this.height <= 0) return;
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-    // Clear completely when locked at 0% or 100% so zero extra pixels obscure crisp portrait
-    if (!isActivelyScrubbing) {
-      ctx.clearRect(0, 0, this.width, this.height);
-      return;
-    }
-
-    const tickBucket = Math.floor(now / (lowDensity ? 68 : 48));
-    if (!fromScroll && tickBucket === this.lastTickBucket && now >= this.shimmerUntil) {
-      return;
-    }
-    this.lastTickBucket = tickBucket;
-
     ctx.clearRect(0, 0, this.width, this.height);
 
-    const cellSize = lowDensity ? 13 : 8.5;
-    const cols = Math.ceil(this.width / cellSize);
-    const rowHeight = this.height / rowCount;
-    const frontierY = (snappedRows / rowCount) * this.height;
-    const bandRows = lowDensity ? 3 : 4;
-    const startRow = Math.max(0, snappedRows - 1);
-    const endRow = Math.min(rowCount - 1, snappedRows + bandRows);
-
-    for (let r = startRow; r <= endRow; r++) {
-      const y = r * rowHeight;
-      const distRows = r - snappedRows; // -1 = locking row, 0 = active edge, 1..3 = leading scatter
-      const densityCutoff =
-        distRows <= 0 ? 0.56 : distRows === 1 ? 0.42 : distRows === 2 ? 0.24 : 0.12;
-
-      for (let c = 0; c < cols; c++) {
-        const rnd = hashCell(c, r, tickBucket);
-        if (rnd > densityCutoff) continue;
-
-        const x = c * cellSize;
-        // Subtle radial focus so center dots shimmer brighter than far outer corners
-        const nx = (x / this.width - 0.5) * 2;
-        if (Math.abs(nx) > 0.94 && hashCell(c + 3, r, 1) > 0.35) continue;
-
-        const brightSeed = hashCell(c + 17, r + 31, tickBucket);
-        const alpha =
-          distRows <= 0
-            ? 0.38 + brightSeed * 0.52
-            : Math.max(0.12, (0.55 - distRows * 0.14) * (0.5 + brightSeed * 0.5));
-
-        if (brightSeed > 0.82) {
-          ctx.fillStyle = `rgba(236, 253, 245, ${alpha.toFixed(2)})`;
-        } else if (brightSeed > 0.42) {
-          ctx.fillStyle = `rgba(110, 231, 183, ${alpha.toFixed(2)})`;
-        } else {
-          ctx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(2)})`;
-        }
-
-        const dotSize = cellSize * (distRows <= 0 ? 0.62 : 0.5);
-        const jitterY = (hashCell(r, c, tickBucket) - 0.5) * (rowHeight * 0.22);
-        const drawY = clamp(y + jitterY, Math.max(0, frontierY - rowHeight * 1.4), this.height - dotSize);
-        ctx.fillRect(x + (cellSize - dotSize) * 0.5, drawY, dotSize, dotSize);
-      }
+    if (!isActivelyScrubbing) {
+      return;
     }
 
-    // Crisp horizontal matrix scan trace on active frontier edge
-    ctx.fillStyle = "rgba(167, 243, 208, 0.38)";
+    // Blit only the narrow active frontier band from the pre-baked offscreen canvas
+    const rowHeight = this.height / rowCount;
+    const bandTopCss = Math.max(0, (snappedRows - 1) * rowHeight);
+    const bandHeightCss = Math.min(this.height - bandTopCss, rowHeight * (isMobileViewport() ? 4 : 5));
+    if (bandHeightCss <= 0) return;
+
+    const srcY = Math.round(bandTopCss * this.dpr);
+    const srcH = Math.max(1, Math.round(bandHeightCss * this.dpr));
+    ctx.drawImage(
+      this.dotCacheCanvas,
+      0,
+      srcY,
+      this.dotCacheCanvas.width,
+      srcH,
+      0,
+      bandTopCss,
+      this.width,
+      bandHeightCss
+    );
+
+    const frontierY = (snappedRows / rowCount) * this.height;
+    ctx.fillStyle = "rgba(167, 243, 208, 0.42)";
     ctx.fillRect(this.width * 0.08, Math.max(0, frontierY - 1), this.width * 0.84, 1.5);
   }
 

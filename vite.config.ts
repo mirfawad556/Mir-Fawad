@@ -6,7 +6,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           "vendor-three": ["three"],
-          "vendor-motion": ["gsap", "lenis"],
+          "vendor-motion": ["gsap"],
         },
       },
     },

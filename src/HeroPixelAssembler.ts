@@ -416,6 +416,10 @@ export class SectionHeadingPixelAssembler {
   private records: WordRecord[] = [];
   private particles: WordPixelParticle[] = [];
   private cachedWordDocCenters: Array<{ x: number; docY: number }> = [];
+  private cachedScrollY = 0;
+  private readonly handlePassiveScroll = (): void => {
+    this.cachedScrollY = window.scrollY;
+  };
 
   private rafId = 0;
   private startTime = 0;
@@ -472,6 +476,8 @@ export class SectionHeadingPixelAssembler {
     const flightDuration = 0.42;
     const pixelsPerWord = isMobileViewport() ? 14 : 28;
     const baseScrollY = window.scrollY;
+    this.cachedScrollY = baseScrollY;
+    window.addEventListener("scroll", this.handlePassiveScroll, { passive: true });
 
     this.words.forEach((el, wIdx) => {
       el.classList.remove("is-crystallized", "is-flash");
@@ -533,7 +539,7 @@ export class SectionHeadingPixelAssembler {
     const perspective = 1000;
     const centerX = vw * 0.5;
     const centerY = vh * 0.5;
-    const currentScrollY = window.scrollY;
+    const currentScrollY = this.cachedScrollY;
 
     this.ctx.clearRect(0, 0, vw, vh);
 
@@ -619,6 +625,7 @@ export class SectionHeadingPixelAssembler {
 
   private finish(): void {
     this.isRunning = false;
+    window.removeEventListener("scroll", this.handlePassiveScroll);
     this.ctx?.clearRect(0, 0, window.innerWidth, window.innerHeight);
     if (this.canvas) {
       this.canvas.style.display = "none";
@@ -627,6 +634,7 @@ export class SectionHeadingPixelAssembler {
 
   public stop(): void {
     this.isRunning = false;
+    window.removeEventListener("scroll", this.handlePassiveScroll);
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;

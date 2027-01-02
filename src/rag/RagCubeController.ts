@@ -89,6 +89,7 @@ export class RagCubeController {
   private activeBoost = 0;
   private prevScrollY = 0;
   private scrollVelocity = 0;
+  private lastRenderElapsed = -1;
   private canvasSizeCss = 220;
 
   // Cached layout coordinates (updated ONLY on resize / activation — zero per-frame reflow)
@@ -321,11 +322,11 @@ export class RagCubeController {
     elapsed: number,
     scrollNormalized: number,
     heroPresence: number,
-    pointer: THREE.Vector2
+    pointer: THREE.Vector2,
+    scrollY = 0
   ): void {
     if (!this.isPortfolioActive || this.isDisposed || !this.dockEl) return;
 
-    const scrollY = window.scrollY;
     const rawVel = (scrollY - this.prevScrollY) / Math.max(0.008, dt);
     this.prevScrollY = scrollY;
     this.scrollVelocity += (rawVel - this.scrollVelocity) * (1 - Math.exp(-dt * 10));
@@ -364,6 +365,11 @@ export class RagCubeController {
     this.activeBoost += (targetBoost - this.activeBoost) * (1 - Math.exp(-dt * 8));
 
     if (this.renderer && this.scene && this.camera && this.neuralCore) {
+      // Cap secondary floating cube WebGL pass at ~30fps on mobile to keep main thread fluid
+      if (isMobileViewport() && elapsed - this.lastRenderElapsed < 0.032) {
+        return;
+      }
+      this.lastRenderElapsed = elapsed;
       const continuousScrollAngle = scrollNormalized * Math.PI * 5.2;
       this.neuralCore.update(
         elapsed,

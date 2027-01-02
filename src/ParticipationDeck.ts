@@ -226,6 +226,9 @@ export class ParticipationDeckController {
   private stopSectionObserver: (() => void) | null = null;
 
   private readonly resizeThrottle = createRafThrottle(() => {
+    if (this.frontCoverLeafEl) {
+      this.frontCoverLeafEl.style.width = "";
+    }
     this.applyEffectiveCoverState();
   });
 
@@ -821,20 +824,25 @@ export class ParticipationDeckController {
     const p = this.getEffectiveCoverProgress();
     const isMobile = isMobileViewport();
     const bendSin = Math.sin(clamp(p, 0, 1) * Math.PI);
+    const isSwinging = p > 0.005 && p < 0.995;
+    this.frontCoverLeafEl.style.willChange = isSwinging ? "transform, opacity" : "auto";
+    this.leftWingEl.style.willChange = isSwinging ? "transform, opacity" : "auto";
 
     if (isMobile) {
       // Mobile < 768px: Vertical Top-Bound Pocket Diary — hardcover hinged at top bronze spine, swings UPWARD (0 -> +180deg)
-      const rwTop = this.rightWingEl?.offsetTop ?? 0;
-      const rwLeft = this.rightWingEl?.offsetLeft ?? 0;
-      const rwWidth = this.rightWingEl?.offsetWidth ?? 0;
-      const rwHeight = this.rightWingEl?.offsetHeight ?? 0;
-      if (rwWidth > 0 && rwHeight > 0) {
-        this.frontCoverLeafEl.style.top = `${rwTop}px`;
-        this.frontCoverLeafEl.style.left = `${rwLeft}px`;
-        this.frontCoverLeafEl.style.width = `${rwWidth}px`;
-        this.frontCoverLeafEl.style.height = `${rwHeight}px`;
-        this.frontCoverLeafEl.style.right = "auto";
-        this.frontCoverLeafEl.style.bottom = "auto";
+      if (!this.frontCoverLeafEl.style.width) {
+        const rwTop = this.rightWingEl?.offsetTop ?? 0;
+        const rwLeft = this.rightWingEl?.offsetLeft ?? 0;
+        const rwWidth = this.rightWingEl?.offsetWidth ?? 0;
+        const rwHeight = this.rightWingEl?.offsetHeight ?? 0;
+        if (rwWidth > 0 && rwHeight > 0) {
+          this.frontCoverLeafEl.style.top = `${rwTop}px`;
+          this.frontCoverLeafEl.style.left = `${rwLeft}px`;
+          this.frontCoverLeafEl.style.width = `${rwWidth}px`;
+          this.frontCoverLeafEl.style.height = `${rwHeight}px`;
+          this.frontCoverLeafEl.style.right = "auto";
+          this.frontCoverLeafEl.style.bottom = "auto";
+        }
       }
       this.frontCoverLeafEl.style.transformOrigin = "center -6px";
 

@@ -300,6 +300,7 @@ body:not(.intro-locked) #scene-canvas {
   display: flex;
   align-items: center;
   padding: clamp(68px, 8svh, 88px) 0 clamp(36px, 5svh, 48px);
+  contain: layout paint style;
 }
 
 .hero-grid {
@@ -635,6 +636,7 @@ body:not(.intro-locked) #scene-canvas {
   position: relative;
   z-index: 2;
   padding: clamp(28px, 4.5vh, 52px) 0 clamp(44px, 6.5vh, 76px);
+  contain: layout paint style;
   opacity: 0;
   transform: translate3d(0, 22px, 0);
   transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
@@ -908,6 +910,7 @@ body:not(.intro-locked) #scene-canvas {
   align-items: flex-start;
   padding: clamp(64px, 8vh, 96px) 0 clamp(140px, 18vh, 200px);
   overflow: visible;
+  contain: layout style;
 }
 
 .bento-section .container {
@@ -1199,7 +1202,6 @@ body:not(.intro-locked) #scene-canvas {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  will-change: opacity;
 }
 
 .bento-expandable *,
@@ -1280,7 +1282,6 @@ body:not(.intro-locked) #scene-canvas {
   flex-direction: column;
   gap: 8px;
   pointer-events: none;
-  will-change: opacity;
 }
 
 .cover-micro-label {
@@ -1321,9 +1322,7 @@ body:not(.intro-locked) #scene-canvas {
   transform: translate3d(0, 0, -350px) scale(0.84);
   transform-origin: center center;
   transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-    text-shadow 0.28s ease;
-  will-change: transform, opacity;
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-word-token.is-crystallized {
@@ -1375,7 +1374,6 @@ body:not(.intro-locked) #scene-canvas {
   transition: opacity 0.15s cubic-bezier(0.16, 1, 0.3, 1),
     transform 0.24s cubic-bezier(0.22, 1.28, 0.36, 1),
     border-color 0.22s ease;
-  will-change: transform, opacity;
 }
 
 .bento-chips li.card-chip-token.is-crystallized {
@@ -2201,6 +2199,7 @@ body:not(.intro-locked) #scene-canvas {
   z-index: 2;
   padding: clamp(36px, 5vh, 60px) 0 clamp(68px, 8vh, 108px);
   overflow-x: clip;
+  contain: layout paint style;
 }
 
 .credentials-header {
@@ -2265,7 +2264,6 @@ body:not(.intro-locked) #scene-canvas {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .cert-orbit-card {
@@ -2285,7 +2283,6 @@ body:not(.intro-locked) #scene-canvas {
   cursor: pointer;
   backface-visibility: visible;
   overflow: hidden;
-  will-change: transform, opacity;
   transition:
     border-color 0.24s ease,
     background-color 0.24s ease;
@@ -2927,6 +2924,7 @@ body:not(.intro-locked) #scene-canvas {
   z-index: 2;
   padding: clamp(56px, 7vh, 92px) 0 clamp(60px, 8vh, 96px);
   overflow-x: clip;
+  contain: layout paint style;
 }
 
 .events-header {
@@ -2958,7 +2956,6 @@ body:not(.intro-locked) #scene-canvas {
   grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
   min-height: 547px;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 /* Shared Linen Hardcover Surface Texture (#D8CFC0 / #C7BBA7 & #D5CBB8 / #C4B7A1) */
@@ -2993,7 +2990,6 @@ body:not(.intro-locked) #scene-canvas {
   padding: 16px 0 16px 16px;
   transform-origin: right center;
   transform-style: preserve-3d;
-  will-change: transform, opacity;
 }
 
 .tw-left-board-shell {
@@ -3089,7 +3085,6 @@ body:not(.intro-locked) #scene-canvas {
   z-index: 32;
   transform-style: preserve-3d;
   transform-origin: left center;
-  will-change: transform, opacity;
   cursor: pointer;
   text-align: left;
 }
@@ -3731,7 +3726,6 @@ body:not(.intro-locked) #scene-canvas {
   pointer-events: none;
   display: none;
   transform-style: preserve-3d;
-  will-change: transform, opacity;
 }
 
 .tw-turn-leaf {
@@ -4717,6 +4711,7 @@ body.detonate-locked {
   position: relative;
   z-index: 2;
   padding: clamp(44px, 6vh, 72px) 0 clamp(14px, 2.5vh, 28px);
+  contain: layout paint style;
   border-top: 1px solid rgba(167, 243, 208, 0.12);
   background: linear-gradient(
     to bottom,
@@ -5043,14 +5038,13 @@ body.detonate-locked {
   cursor: pointer;
   background-image: radial-gradient(
     circle,
-    #00ff41 1.45px,
-    rgba(0, 255, 65, 0.14) 1.55px
+    #2bff62 1.5px,
+    rgba(0, 255, 65, 0.2) 1.65px
   );
   background-size: 4px 4px;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 12px rgba(0, 255, 65, 0.45));
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
@@ -5146,7 +5140,6 @@ body.detonate-locked {
   width: 76px;
   height: 76px;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .detonate-cube-face {
@@ -5244,7 +5237,6 @@ body.detonate-locked {
   opacity: 0;
   visibility: hidden;
   transform-origin: center center;
-  will-change: transform, opacity;
   transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.28s;
 }
 

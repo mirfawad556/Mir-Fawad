@@ -78,10 +78,16 @@ function main(): void {
   scene.add(siteBuilder.group);
   scene.add(neuralCore.group);
 
-  // Cached hero neural slot geometry in document space (zero per-frame getBoundingClientRect reflows)
+  // Cached hero neural slot geometry & scroll offset (zero per-frame layout reads)
   let cachedSlotDocX = window.innerWidth * 0.72;
   let cachedSlotDocY = window.innerHeight * 0.5;
   let cachedSlotWidth = 340;
+  let cachedScrollY = window.scrollY;
+
+  const handlePassiveScroll = (): void => {
+    cachedScrollY = window.scrollY;
+  };
+  window.addEventListener("scroll", handlePassiveScroll, { passive: true });
 
   const measureHeroSlot = (): void => {
     if (!neuralSlot) {
@@ -92,7 +98,7 @@ function main(): void {
     }
     const rect = neuralSlot.getBoundingClientRect();
     cachedSlotDocX = rect.left + rect.width * 0.5;
-    cachedSlotDocY = rect.top + window.scrollY + rect.height * 0.5;
+    cachedSlotDocY = rect.top + cachedScrollY + rect.height * 0.5;
     cachedSlotWidth = Math.max(180, rect.width || 340);
   };
 
@@ -135,7 +141,7 @@ function main(): void {
 
     if (neuralSlot) {
       const cx = cachedSlotDocX;
-      const cy = cachedSlotDocY - window.scrollY;
+      const cy = cachedSlotDocY - cachedScrollY;
       const ndcX = (cx / w) * 2 - 1;
       const ndcY = -((cy / h) * 2 - 1);
 
@@ -460,7 +466,7 @@ function main(): void {
     }
 
     if (phase === "PORTFOLIO") {
-      ragCube.update(dt, totalElapsed, scrollNormalized, heroPresence, smoothPointer);
+      ragCube.update(dt, totalElapsed, scrollNormalized, heroPresence, smoothPointer, cachedScrollY);
     }
 
     renderer.render(scene, camera);
@@ -484,6 +490,7 @@ function main(): void {
   animate();
 
   window.addEventListener("beforeunload", () => {
+    window.removeEventListener("scroll", handlePassiveScroll);
     resizeThrottle.cancel();
     slotResizeObserver?.disconnect();
     stopCanvasObserve();
